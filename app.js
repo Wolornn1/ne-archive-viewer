@@ -10,7 +10,7 @@ let activeSecret;
 let loadId = 0;
 const objects = new Map();
 
-async function decrypt(name, { catalog = false, optional = false } = {}) {
+async function decrypt(name, { catalog = false, optional = false, key = cryptoKey } = {}) {
   const valid = catalog ? ['catalog.bin', 'initial.bin'].includes(name)
     : /^objects\/[a-f0-9]{2}\/[a-f0-9]{64}\.bin$/.test(name);
   if (!valid) throw Error('Некорректный адрес снимка.');
@@ -19,7 +19,7 @@ async function decrypt(name, { catalog = false, optional = false } = {}) {
   if (!response.ok) throw Error('Архив сейчас недоступен. Повтори попытку чуть позже.');
   const data = new Uint8Array(await response.arrayBuffer());
   return crypto.subtle.decrypt({ name:'AES-GCM', iv:data.slice(0,12), additionalData:coder.encode(name) },
-    cryptoKey, data.slice(12));
+    key, data.slice(12));
 }
 
 function encryptedFile(name, type) {
@@ -63,16 +63,17 @@ async function load(secret) {
   if (!/^[\w-]{43}$/.test(secret)) throw Error('Введи полный ключ из личной ссылки.');
   const generation = ++loadId;
   const bytes = Uint8Array.from(atob(secret.replace(/-/g,'+').replace(/_/g,'/')+'='), c=>c.charCodeAt(0));
-  cryptoKey = await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
+  const key = await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
   notice('Открываю историю…');
   const [main, seed] = await Promise.all(['catalog.bin','initial.bin'].map((name,index) =>
-    decrypt(name,{catalog:true, optional:index===1}).then(buffer=>buffer && JSON.parse(decoder.decode(buffer)))));
+    decrypt(name,{catalog:true, optional:index===1, key}).then(buffer=>buffer && JSON.parse(decoder.decode(buffer)))));
   if (generation !== loadId) return;
   const versions = new Map(normalize([...(seed?.versions || []), ...main.versions]).map(v=>[v.path,v]));
   const archive = [...versions.values()].sort((a,b)=>Date.parse(b.when)-Date.parse(a.when) || b.path.localeCompare(a.path));
   releaseObjects();
+  cryptoKey=key;
   activeSecret=secret;
-  try { localStorage.setItem(storage,secret); } catch {}
+  try { sessionStorage.setItem(storage,secret); } catch {}
   byId('gate').hidden=true;
   byId('viewer').hidden=false;
   byId('tools').hidden=false;
@@ -90,7 +91,7 @@ byId('unlock').onsubmit = event => {
 };
 byId('refresh').onclick = () => attempt(()=>load(activeSecret));
 byId('lock').onclick = () => {
-  try { localStorage.removeItem(storage); } catch {}
+  try { sessionStorage.removeItem(storage); } catch {}
   location.reload();
 };
 byId('invite').onclick = () => attempt(async()=>{
@@ -102,5 +103,5 @@ byId('snapshot').addEventListener('close',()=>byId('snapshot').querySelector('if
 const fromLink = new URLSearchParams(location.hash.slice(1)).get('key');
 if (fromLink) history.replaceState(null,'',location.pathname+location.search);
 let remembered;
-try { remembered=localStorage.getItem(storage); } catch {}
+try { remembered=sessionStorage.getItem(storage); } catch {}
 if (fromLink || remembered) attempt(()=>load(fromLink || remembered));
