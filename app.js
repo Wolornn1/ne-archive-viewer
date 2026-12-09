@@ -81,8 +81,9 @@ async function load(secret) {
   const pause = main.retry_after > Date.now()/1000
     ? ' · пауза до ' + new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Krasnoyarsk'})
       .format(new Date(main.retry_after*1000)) : '';
-  notice('Проверки в фоне каждые два часа' + pause);
+  notice('Проверки запускаются при открытии архива' + pause);
   render({versions:archive, summary:main.summary},byId,encryptedFile,attempt);
+  maybeRefresh(main.summary);
 }
 
 byId('unlock').onsubmit = event => {
@@ -94,6 +95,53 @@ byId('lock').onclick = () => {
   try { localStorage.removeItem(storage); sessionStorage.removeItem(storage); } catch {}
   location.reload();
 };
+
+const tokenKey = 'ne-archive-viewer-token-v1';
+const attemptKey = 'ne-archive-viewer-token-v1-at';
+function token() { try { return localStorage.getItem(tokenKey) || ''; } catch { return ''; } }
+function showTokenState() {
+  byId('token-state').textContent = token()
+    ? 'Токен сохранён: проверка запускается сама, когда архив устаревает.'
+    : 'Токен не задан. Без него проверку можно запустить только кнопкой ниже.';
+}
+byId('save-token').onclick = () => {
+  try { localStorage.setItem(tokenKey, byId('token').value.trim()); } catch {}
+  byId('token').value = '';
+  showTokenState();
+  notice('Токен сохранён на этом устройстве.');
+};
+showTokenState();
+
+async function dispatchRun(manual) {
+  if (!token()) {
+    notice('Нет токена: добавь его в блоке «Автообновление без ПК».');
+    return;
+  }
+  const last = Number(localStorage.getItem(attemptKey) || 0);
+  if (!manual && Date.now() - last < 30 * 60 * 1000) return;
+  localStorage.setItem(attemptKey, String(Date.now()));
+  const response = await fetch('https://api.github.com/repos/Wolornn1/ne-site-monitor/actions/workflows/ne-archive.yml/dispatches', {
+    method: 'POST',
+    headers: {Authorization: 'Bearer ' + token(), Accept: 'application/vnd.github+json',
+              'X-GitHub-Api-Version': '2022-11-28'},
+    body: JSON.stringify({ref: 'main'})
+  });
+  if (response.status === 204) {
+    notice('Проверка запущена. Обновление появится через пару минут.');
+    return;
+  }
+  throw Error(response.status === 401 || response.status === 403
+    ? 'Токен не подошёл или у него нет права Actions: запись.'
+    : 'GitHub не принял запуск: код ' + response.status + '.');
+}
+byId('check').onclick = () => attempt(() => dispatchRun(true));
+function maybeRefresh(summary) {
+  if (!token()) return;
+  const at = Date.parse(summary && summary.time || '');
+  if (!Number.isFinite(at) || Date.now() - at > 2 * 3600 * 1000 + 10 * 60 * 1000) {
+    dispatchRun(false).catch(() => {});
+  }
+}
 byId('invite').onclick = () => attempt(async()=>{
   await navigator.clipboard.writeText(location.origin+location.pathname+'#key='+activeSecret);
   notice('Личная ссылка скопирована. Она открывает архив.');

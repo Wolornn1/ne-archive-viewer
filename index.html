@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Архив NE — история сайтов</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src blob:; frame-src blob:; connect-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src blob:; frame-src blob:; connect-src https://raw.githubusercontent.com https://api.github.com; base-uri 'none'; form-action 'none'">
 <style>
 :root{color-scheme:dark;--bg:#111620;--panel:#1a2332;--line:#354258;--ink:#f6f5f2;--muted:#b3bed1;--accent:#fac598;--up:#aff1c6;--down:#ffb6bc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
@@ -28,11 +28,16 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
 dialog::backdrop{background:#070a10c9}dialog form{margin-bottom:10px}iframe{width:100%;height:min(68vh,720px);border:0}
 dialog img{width:100%;max-height:min(76vh,900px);object-fit:contain;border-radius:8px;background:var(--panel)}
 </style></head><body><main>
-<header><h1>Архив NE</h1><p class="subtitle">NE YouTube и NE Twitch</p><div id="summary"></div><p id="monitor" class="muted" hidden></p><div class="tools" id="tools" hidden><button id="refresh" type="button">Обновить</button><button id="invite" type="button">Скопировать личную ссылку</button><button id="lock" type="button">Закрыть архив</button><a href="https://github.com/Wolornn1/ne-site-monitor/actions/workflows/ne-archive.yml">Журнал бота ↗</a></div></header>
+<header><h1>Архив NE</h1><p class="subtitle">NE YouTube и NE Twitch</p><div id="summary"></div><p id="monitor" class="muted" hidden></p><div class="tools" id="tools" hidden><button id="refresh" type="button">Обновить</button><button id="check" type="button">Проверить сайты сейчас</button><button id="invite" type="button">Скопировать личную ссылку</button><button id="lock" type="button">Закрыть архив</button><a href="https://github.com/Wolornn1/ne-site-monitor/actions/workflows/ne-archive.yml">Журнал бота ↗</a></div></header>
 <section class="gate" id="gate">
 <h2>Открыть архив</h2><p>Открой личную ссылку или введи ключ. Ключ запомнится на этом устройстве, кнопка «Закрыть архив» его забудет.</p>
 <form id="unlock"><label for="key">Ключ архива</label><div class="tools"><input type="password" id="key" autocomplete="off" required><button type="submit">Открыть</button></div></form>
 <p id="message" role="status"></p></section>
+<details id="setup"><summary>Автообновление без ПК</summary>
+<p>Вставь токен GitHub с правом <code>Actions: запись</code> для репозитория <code>ne-site-monitor</code>. Токен остаётся в этом браузере и запускает проверку, когда архив устарел.</p>
+<div class="tools"><input type="password" id="token" autocomplete="off" aria-label="Токен GitHub" placeholder="github_pat_…"><button type="button" id="save-token">Сохранить токен</button></div>
+<p id="token-state" class="muted"></p>
+</details>
 <div id="viewer" hidden><nav aria-label="Фильтры"><input id="query" type="search" aria-label="Поиск по адресу или тексту" placeholder="Поиск по адресу или тексту"><select id="site" aria-label="Сайт"><option value="">Оба сайта</option><option value="neyoutube.com">NE YouTube</option><option value="netwitch.tv">NE Twitch</option></select><select id="scope" aria-label="Тип адреса"><option value="pages">Страницы</option><option value="all">Все адреса</option><option value="assets">Ресурсы</option></select><select id="kind" aria-label="Версии"><option value="">Все адреса</option><option value="changes">Только с изменениями</option></select></nav>
 <div class="layout"><aside id="pages" aria-label="Адреса"></aside><article id="detail" aria-live="polite"></article></div>
 <details id="coverage"><summary>Охват и ошибки последнего обхода</summary><ul id="health"></ul></details></div>
