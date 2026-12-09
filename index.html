@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Архив NE — история сайтов</title>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src blob:; frame-src blob:; connect-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<style>
+:root{color-scheme:dark;--bg:#111620;--panel:#1a2332;--line:#354258;--ink:#f6f5f2;--muted:#b3bed1;--accent:#fac598;--up:#aff1c6;--down:#ffb6bc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+main{max-width:1300px;margin:auto;padding:36px 26px 56px}h1{font-size:clamp(2rem,4vw,3.8rem);line-height:1;margin:0 0 14px;letter-spacing:-.05em}h2,h3{line-height:1.2}
+header{border-top:5px solid var(--accent);padding:24px 0 28px}#summary,.muted{color:var(--muted)}nav{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 20px}
+input,select,button{background:var(--panel);color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}input{flex:1;min-width:190px}
+button{cursor:pointer;text-align:left}button:hover,button[aria-current=true]{border-color:var(--accent)}a{color:var(--accent);overflow-wrap:anywhere}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.layout{display:grid;grid-template-columns:minmax(245px,31%) minmax(0,1fr);gap:22px}
+aside{display:grid;align-content:start;gap:6px;max-height:68vh;overflow:auto;padding-right:6px}aside button{overflow-wrap:anywhere;display:grid;gap:2px}
+article{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}h2{margin-top:0;overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.box{min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-wrap:anywhere}.box img{display:block;width:100%;margin:12px 0;border-radius:4px}.box h3{margin:0 0 8px}.box select{width:100%}.plus{color:var(--up)}.minus{color:var(--down)}
+ul{padding-left:22px}li{margin:4px 0;overflow-wrap:anywhere}#coverage{margin-top:22px}summary{cursor:pointer}code{overflow-wrap:anywhere}
+@media(max-width:750px){main{padding:18px 14px}.layout{grid-template-columns:1fr}aside{max-height:36vh}article{padding:14px}}
+@media(max-width:460px){.pair{grid-template-columns:1fr}}
+
+[hidden]{display:none!important}.subtitle{font-size:clamp(1.05rem,2.4vw,1.4rem);color:var(--accent);margin:0 0 12px}
+.tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.gate{max-width:560px;border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--panel)}
+.gate input{min-width:120px}.gate button[type=submit]{background:var(--accent);color:#171a22;border-color:transparent;font-weight:650}
+#message{color:var(--accent)}#monitor{margin:8px 0}.box .tools{align-items:flex-start}
+.box img{aspect-ratio:16/8;object-fit:contain;object-position:top;background:var(--panel)}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(980px,94vw);padding:14px}
+dialog::backdrop{background:#070a10c9}dialog form{margin-bottom:10px}iframe{width:100%;height:min(68vh,720px);border:0}
+</style></head><body><main>
+<header><h1>Архив NE</h1><p class="subtitle">NE YouTube и NE Twitch</p><div id="summary"></div><p id="monitor" class="muted" hidden></p><div class="tools" id="tools" hidden><button id="refresh" type="button">Обновить</button><button id="invite" type="button">Скопировать личную ссылку</button><button id="lock" type="button">Закрыть архив</button><a href="https://github.com/Wolornn1/ne-site-monitor/actions">Журнал бота ↗</a></div></header>
+<section class="gate" id="gate">
+<h2>Открыть архив</h2><p>Открой личную ссылку или введи ключ архива.</p>
+<form id="unlock"><label for="key">Ключ архива</label><div class="tools"><input type="password" id="key" autocomplete="off" required><button type="submit">Открыть</button></div></form>
+<p id="message" role="status"></p></section>
+<div id="viewer" hidden><nav aria-label="Фильтры"><input id="query" type="search" aria-label="Поиск по адресу или тексту" placeholder="Поиск по адресу или тексту"><select id="site" aria-label="Сайт"><option value="">Оба сайта</option><option value="neyoutube.com">NE YouTube</option><option value="netwitch.tv">NE Twitch</option></select><select id="scope" aria-label="Тип адреса"><option value="pages">Страницы</option><option value="all">Все адреса</option><option value="assets">Ресурсы</option></select><select id="kind" aria-label="Версии"><option value="">Все адреса</option><option value="changes">Только с изменениями</option></select></nav>
+<div class="layout"><aside id="pages" aria-label="Адреса"></aside><article id="detail" aria-live="polite"></article></div>
+<details id="coverage"><summary>Охват и ошибки последнего обхода</summary><ul id="health"></ul></details></div>
+<dialog id="snapshot"><form method="dialog"><button type="submit">Закрыть снимок</button></form><iframe title="Сохранённая страница" sandbox></iframe></dialog>
+</main><script type="module" src="app.js"></script></body></html>

@@ -1,0 +1,116 @@
+
+export function render(data, byId, encryptedFile, attempt) {
+const pages = new Map();
+for (const version of data.versions) {
+  if (!pages.has(version.url)) pages.set(version.url, []);
+  pages.get(version.url).push(version);
+}
+function make(tag, label, parent) {
+  const node=document.createElement(tag);
+  if(label!==undefined) node.textContent=label;
+  if(parent) parent.append(node);
+  return node;
+}
+function link(label, href, parent) {
+  const node=make('a',label,parent);
+  node.href=href;
+  node.rel='noopener noreferrer';
+  return node;
+}
+function time(value) { return value ? value.replace('T',' ').slice(0,19) : '—'; }
+const report = data.summary;
+byId('summary').textContent = `${pages.size} адресов с архивом · ${data.versions.length} версий · последний обход ${time(report.time)}`;
+byId('health').replaceChildren();
+make('li',`Проверено за обход: ${report.checked ?? 0}. Известно адресов: ${report.tracked ?? 0}. В очереди: ${report.queued ?? 0}.`,byId('health'));
+for(const [url, error] of report.problems || []) make('li',url+' — '+error,byId('health'));
+for(const [url,status] of Object.entries(report.entry_status || {})) make('li',`HTTP ${status} · ${url}`,byId('health'));
+let selected = '';
+function isPage(url, versions) {
+  const pathname=new URL(url).pathname;
+  return versions.some(version=>version.media==='text/html') ||
+      pathname==='/' || (!pathname.startsWith('/_ne/') && !pathname.startsWith('/events/') && !/\.[a-z0-9]+$/i.test(pathname));
+}
+function versionPanel(parent, label, versions, index, refresh) {
+  const box=make('section',undefined,parent);box.className='box';
+  make('h3',label,box);
+  const control=make('select',undefined,box);
+  control.setAttribute('aria-label',label);
+  for (const [i,v] of versions.entries()) {
+    const option=make('option',`${time(v.when)} · HTTP ${v.status}`,control);
+    option.value=i;
+  }
+  control.value=index;
+  control.onchange=()=>refresh(Number(control.value));
+  const version=versions[index];
+  const img=make('img',undefined,box);
+  img.alt='Текстовый снимок страницы';
+  encryptedFile(version.files.preview, 'image/svg+xml').then(url=>{img.src=url;}).catch(()=>{img.alt='Снимок недоступен';});
+  const actions=make('div',undefined,box);actions.className='tools';
+  const open=make('button','Открыть снимок',actions);
+  open.onclick=()=>attempt(async()=> {
+    const dialog=byId('snapshot');
+    dialog.querySelector('iframe').src=await encryptedFile(version.files.page,'text/html');
+    if (!dialog.open) dialog.showModal();
+  });
+  if(version.files.raw){
+    const download=make('button','Скачать оригинал',actions);
+    download.onclick=()=>attempt(async()=>{
+      const anchor=document.createElement('a');
+      anchor.download='original.gz';
+      anchor.href=await encryptedFile(version.files.raw,'application/gzip');
+      anchor.click();
+    });
+  }
+}
+function differences(parent,label,before,after) {
+  make('h3',label,parent);
+  const old=new Set(before), current=new Set(after);
+  const added=after.filter(item=>!old.has(item)), removed=before.filter(item=>!current.has(item));
+  if(!added.length&&!removed.length) {make('p','Изменений в этом разделе нет.',parent);return;}
+  const list=make('ul',undefined,parent);
+  for(const [items,prefix,style] of [[added,'+','plus'],[removed,'−','minus']])
+    for(const text of items) {
+      const row=make('li',prefix+' ',list);row.className=style;
+      if(label==='Ссылки и ресурсы' && /^https?:\/\//i.test(text)) link(text,text,row);
+      else row.append(text);
+    }
+}
+function show(url, before=1, after=0) {
+  selected=url;
+  for(const item of byId('pages').children) item.setAttribute('aria-current',String(item.dataset.url===url));
+  const target=byId('detail');target.replaceChildren();
+  if(!url){make('h2','Нет подходящих адресов',target);return;}
+  const versions=pages.get(url);
+  make('h2',new URL(url).hostname + new URL(url).pathname,target);
+  const original=link('Открыть на сайте ↗',url,make('p',undefined,target));original.target='_blank';
+  const pair=make('div',undefined,target);pair.className='pair';
+  if(versions.length>1) versionPanel(pair,'Было',versions,before,i=>show(url,i,after));
+  versionPanel(pair,versions.length>1?'Стало':'Исходный снимок',versions,after,i=>show(url,before,i));
+  if(versions.length<2){make('p','Сравнение появится, когда бот сохранит следующую версию.',target);return;}
+  const a=versions[before], b=versions[after];
+  if(a.status!==b.status)make('p',`HTTP ${a.status} → ${b.status}`,target);
+  if (a.hash!==b.hash && !a.text.length && !b.text.length) make('p','Содержимое ресурса изменилось.',target);
+  differences(target,'Текст страницы',a.text,b.text);
+  differences(target,'Ссылки и ресурсы',a.refs,b.refs);
+}
+function filter() {
+  const query=byId('query').value.toLowerCase().trim(), site=byId('site').value, kind=byId('kind').value;
+  const list=byId('pages');list.replaceChildren();
+  const matches=[];
+  const scope=byId('scope').value;
+  for(const [url,versions] of pages){
+    if(scope==='pages'&&!isPage(url,versions) || scope==='assets'&&isPage(url,versions))continue;
+    if(site&&!new URL(url).hostname.endsWith(site)) continue;
+    if(kind&&versions.length<2)continue;
+    if(query&&!url.toLowerCase().includes(query)&&!versions.some(v=>v.text.some(line=>line.toLowerCase().includes(query))))continue;
+    matches.push(url);
+    const button=make('button',undefined,list);button.dataset.url=url;
+    make('strong',new URL(url).pathname+new URL(url).search,button);
+    make('span',`${new URL(url).hostname} · версий: ${versions.length}`,button).className='muted';
+    button.onclick=()=>show(url);
+  }
+  show(matches.includes(selected)?selected:matches[0]);
+}
+byId('query').oninput=filter;byId('site').onchange=filter;byId('scope').onchange=filter;byId('kind').onchange=filter;filter();
+
+}
