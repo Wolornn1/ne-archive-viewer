@@ -17,14 +17,15 @@ function link(label, href, parent) {
   node.rel='noopener noreferrer';
   return node;
 }
-function time(value) { return value ? value.replace('T',' ').slice(0,19) : '—'; }
+const clock=new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'medium',timeZone:'Asia/Krasnoyarsk'});
+function time(value) { return value ? clock.format(new Date(value)) : '—'; }
 const report = data.summary;
 byId('summary').textContent = `${pages.size} адресов с архивом · ${data.versions.length} версий · последний обход ${time(report.time)}`;
 byId('health').replaceChildren();
 make('li',`Проверено за обход: ${report.checked ?? 0}. Известно адресов: ${report.tracked ?? 0}. В очереди: ${report.queued ?? 0}.`,byId('health'));
 for(const [url, error] of report.problems || []) make('li',url+' — '+error,byId('health'));
 for(const [url,status] of Object.entries(report.entry_status || {})) make('li',`HTTP ${status} · ${url}`,byId('health'));
-let selected = '';
+let selected = byId('pages').querySelector('[aria-current=true]')?.dataset.url || '';
 function isPage(url, versions) {
   const pathname=new URL(url).pathname;
   return versions.some(version=>version.media==='text/html') ||
@@ -75,12 +76,16 @@ function differences(parent,label,before,after) {
       else row.append(text);
     }
 }
-function show(url, before=1, after=0) {
+function show(url, before, after=0) {
   selected=url;
   for(const item of byId('pages').children) item.setAttribute('aria-current',String(item.dataset.url===url));
   const target=byId('detail');target.replaceChildren();
   if(!url){make('h2','Нет подходящих адресов',target);return;}
   const versions=pages.get(url);
+  if(before===undefined){
+    const different=versions.findIndex(version=>version.status!==versions[after].status || version.hash!==versions[after].hash);
+    before=different>=0?different:1;
+  }
   make('h2',new URL(url).hostname + new URL(url).pathname,target);
   const original=link('Открыть на сайте ↗',url,make('p',undefined,target));original.target='_blank';
   const pair=make('div',undefined,target);pair.className='pair';
@@ -98,10 +103,16 @@ function filter() {
   const list=byId('pages');list.replaceChildren();
   const matches=[];
   const scope=byId('scope').value;
-  for(const [url,versions] of pages){
+  const byAddress=[...pages];
+  if(query) {
+    const rank=url=>new URL(url).pathname.toLowerCase().replace(/^\//,'')===query ? 0
+      : url.toLowerCase().includes(query) ? 1 : 2;
+    byAddress.sort(([a],[b])=>rank(a)-rank(b));
+  }
+  for(const [url,versions] of byAddress){
     if(scope==='pages'&&!isPage(url,versions) || scope==='assets'&&isPage(url,versions))continue;
     if(site&&!new URL(url).hostname.endsWith(site)) continue;
-    if(kind&&versions.length<2)continue;
+    if(kind&&!versions.some(v=>v.status!==versions[0].status||v.hash!==versions[0].hash))continue;
     if(query&&!url.toLowerCase().includes(query)&&!versions.some(v=>v.text.some(line=>line.toLowerCase().includes(query))))continue;
     matches.push(url);
     const button=make('button',undefined,list);button.dataset.url=url;

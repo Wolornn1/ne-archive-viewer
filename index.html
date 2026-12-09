@@ -23,11 +23,11 @@ ul{padding-left:22px}li{margin:4px 0;overflow-wrap:anywhere}#coverage{margin-top
 .gate{max-width:560px;border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--panel)}
 .gate input{min-width:120px}.gate button[type=submit]{background:var(--accent);color:#171a22;border-color:transparent;font-weight:650}
 #message{color:var(--accent)}#monitor{margin:8px 0}.box .tools{align-items:flex-start}
-.box img{aspect-ratio:16/8;object-fit:contain;object-position:top;background:var(--panel)}
+.box img{aspect-ratio:16/8;object-fit:cover;object-position:top;background:var(--panel)}
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(980px,94vw);padding:14px}
 dialog::backdrop{background:#070a10c9}dialog form{margin-bottom:10px}iframe{width:100%;height:min(68vh,720px);border:0}
 </style></head><body><main>
-<header><h1>Архив NE</h1><p class="subtitle">NE YouTube и NE Twitch</p><div id="summary"></div><p id="monitor" class="muted" hidden></p><div class="tools" id="tools" hidden><button id="refresh" type="button">Обновить</button><button id="invite" type="button">Скопировать личную ссылку</button><button id="lock" type="button">Закрыть архив</button><a href="https://github.com/Wolornn1/ne-site-monitor/actions">Журнал бота ↗</a></div></header>
+<header><h1>Архив NE</h1><p class="subtitle">NE YouTube и NE Twitch</p><div id="summary"></div><p id="monitor" class="muted" hidden></p><div class="tools" id="tools" hidden><button id="refresh" type="button">Обновить</button><button id="invite" type="button">Скопировать личную ссылку</button><button id="lock" type="button">Закрыть архив</button><a href="https://github.com/Wolornn1/ne-site-monitor/actions/workflows/ne-archive.yml">Журнал бота ↗</a></div></header>
 <section class="gate" id="gate">
 <h2>Открыть архив</h2><p>Открой личную ссылку или введи ключ архива.</p>
 <form id="unlock"><label for="key">Ключ архива</label><div class="tools"><input type="password" id="key" autocomplete="off" required><button type="submit">Открыть</button></div></form>
