@@ -98,7 +98,10 @@ byId('invite').onclick = () => attempt(async()=>{
   await navigator.clipboard.writeText(location.origin+location.pathname+'#key='+activeSecret);
   notice('Личная ссылка скопирована. Она открывает архив.');
 });
-byId('snapshot').addEventListener('close',()=>byId('snapshot').querySelector('iframe').removeAttribute('src'));
+byId('snapshot').addEventListener('close',()=>{
+  byId('snapshot').querySelector('iframe').removeAttribute('src');
+  byId('snapshot').querySelector('img').removeAttribute('src');
+});
 
 const fromLink = new URLSearchParams(location.hash.slice(1)).get('key');
 if (fromLink) history.replaceState(null,'',location.pathname+location.search);

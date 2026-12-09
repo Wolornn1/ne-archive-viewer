@@ -43,16 +43,39 @@ function versionPanel(parent, label, versions, index, refresh) {
   control.value=index;
   control.onchange=()=>refresh(Number(control.value));
   const version=versions[index];
+  const shot=version.files.shot;
   const img=make('img',undefined,box);
-  img.alt='Текстовый снимок страницы';
-  encryptedFile(version.files.preview, 'image/svg+xml').then(url=>{img.src=url;}).catch(()=>{img.alt='Снимок недоступен';});
+  if(shot){
+    img.alt='Снимок страницы';img.className='shot';
+    encryptedFile(shot,'image/jpeg').then(url=>{img.src=url;}).catch(()=>{img.alt='Снимок недоступен';});
+  } else {
+    img.alt='Текстовый снимок страницы';
+    encryptedFile(version.files.preview,'image/svg+xml').then(url=>{img.src=url;}).catch(()=>{img.alt='Снимок недоступен';});
+  }
   const actions=make('div',undefined,box);actions.className='tools';
-  const open=make('button','Открыть снимок',actions);
+  const open=make('button',shot?'Открыть снимок страницы':'Открыть снимок',actions);
   open.onclick=()=>attempt(async()=> {
     const dialog=byId('snapshot');
-    dialog.querySelector('iframe').src=await encryptedFile(version.files.page,'text/html');
+    const picture=dialog.querySelector('img');
+    const frame=dialog.querySelector('iframe');
+    if(shot){
+      picture.src=await encryptedFile(shot,'image/jpeg');
+      picture.hidden=false;frame.hidden=true;frame.removeAttribute('src');
+    } else {
+      frame.src=await encryptedFile(version.files.page,'text/html');
+      frame.hidden=false;picture.hidden=true;picture.removeAttribute('src');
+    }
     if (!dialog.open) dialog.showModal();
   });
+  if(shot){
+    const saveShot=make('button','Скачать снимок',actions);
+    saveShot.onclick=()=>attempt(async()=>{
+      const anchor=document.createElement('a');
+      anchor.download='snapshot.jpg';
+      anchor.href=await encryptedFile(shot,'image/jpeg');
+      anchor.click();
+    });
+  }
   if(version.files.raw){
     const download=make('button','Скачать оригинал',actions);
     download.onclick=()=>attempt(async()=>{
