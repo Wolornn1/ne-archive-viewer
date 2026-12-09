@@ -73,7 +73,7 @@ async function load(secret) {
   releaseObjects();
   cryptoKey=key;
   activeSecret=secret;
-  try { sessionStorage.setItem(storage,secret); } catch {}
+  try { localStorage.setItem(storage,secret); } catch {}
   byId('gate').hidden=true;
   byId('viewer').hidden=false;
   byId('tools').hidden=false;
@@ -91,7 +91,7 @@ byId('unlock').onsubmit = event => {
 };
 byId('refresh').onclick = () => attempt(()=>load(activeSecret));
 byId('lock').onclick = () => {
-  try { sessionStorage.removeItem(storage); } catch {}
+  try { localStorage.removeItem(storage); sessionStorage.removeItem(storage); } catch {}
   location.reload();
 };
 byId('invite').onclick = () => attempt(async()=>{
@@ -106,5 +106,5 @@ byId('snapshot').addEventListener('close',()=>{
 const fromLink = new URLSearchParams(location.hash.slice(1)).get('key');
 if (fromLink) history.replaceState(null,'',location.pathname+location.search);
 let remembered;
-try { remembered=sessionStorage.getItem(storage); } catch {}
+try { remembered=localStorage.getItem(storage) || sessionStorage.getItem(storage); } catch {}
 if (fromLink || remembered) attempt(()=>load(fromLink || remembered));
