@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Хроника NE — архив страниц</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https:; font-src https: data:; img-src https: data:; media-src https: data:; frame-src blob:; connect-src https://raw.githubusercontent.com https://api.github.com blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https:; font-src https: data:; img-src https: data:; media-src https: data:; frame-src blob: https:; connect-src https://raw.githubusercontent.com https://api.github.com blob:; base-uri https:; form-action 'none'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
@@ -69,7 +69,9 @@ button{font:inherit}
 @media(max-width:900px){
   .workspace{display:flex;flex-direction:column}
   .stage{order:1}
-  .catalog{order:2;position:static;max-height:none;border-right:0;border-top:1px solid var(--line);border-bottom:0}
+  .only-mobile{display:inline-block}
+  .catalog{display:none;order:2;position:static;max-height:none;border-right:0;border-top:1px solid var(--line);border-bottom:0}
+  .catalog.open{display:grid}
   .list{max-height:46vh}
   .tools .btn,.segment button,.toggle{min-height:42px}
   .frame-foot button,.frame-foot a{min-height:40px;display:inline-flex;align-items:center}
@@ -96,6 +98,9 @@ button{font:inherit}
 .row .count{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
 .empty{padding:22px;color:var(--muted);font-size:13.5px}
 .found{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--ink);color:var(--card);padding:9px 13px;z-index:60;border-radius:4px;border:0}
+.skip:focus{left:12px}
+.only-mobile{display:none}
 .log{display:grid;gap:0;border-top:1px solid var(--line)}
 .change{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:14px;align-items:baseline;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line-soft);padding:11px 2px;font:inherit;color:var(--ink);cursor:pointer}
 .change:hover{background:var(--card)}
@@ -211,6 +216,7 @@ dialog#screen iframe{width:100%;height:calc(100% - 50px);border:0;background:#ff
   .tools .btn{white-space:nowrap;padding:7px 10px}
   .head .share,.head .open{margin-left:0}
 }
+@media(max-width:900px){.only-mobile{display:inline-block}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -241,10 +247,12 @@ dialog#screen iframe{width:100%;height:calc(100% - 50px);border:0;background:#ff
 </section>
 
 <div id="viewer" hidden>
+  <a class="skip" href="#stage">к содержимому</a>
   <header class="top">
     <div class="mark">Хроника NE<span>архив страниц двух сайтов</span></div>
     <div class="counters" id="stats"></div>
     <div class="tools">
+      <button class="btn ghost only-mobile" type="button" id="catalog-toggle">страницы</button>
       <button class="btn ghost" type="button" id="log">Журнал</button>
       <button class="btn ghost" type="button" id="check">Проверить</button>
       <button class="btn ghost" type="button" id="invite">Ссылка</button>

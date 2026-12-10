@@ -1,5 +1,5 @@
 export function render(data, env) {
-  const {byId, copyUrl, pageUrl, toast} = env;
+  const {byId, copyUrl, pageUrl, originalUrl, toast} = env;
   const pages = new Map();
   for (const version of data.versions) {
     if (!pages.has(version.url)) pages.set(version.url, []);
@@ -105,6 +105,8 @@ export function render(data, env) {
         (changeCount.get(url) ? ' · изм. ' + changeCount.get(url) : ''));
       el('span', 'count', row, String(versions.length));
       row.onclick = () => {
+        const catalog = document.querySelector('.catalog');
+        if (window.innerWidth <= 900) catalog.classList.remove('open');
         const changedPage = selectedUrl !== url;
         mode = 'page';
         byId('log').setAttribute('aria-pressed', 'false');
@@ -282,6 +284,18 @@ export function render(data, env) {
         if (!dialog.open) dialog.showModal();
       } catch (error) { toast(String(error.message || error)); }
     };
+    if (version.files.raw && String(version.media || '').startsWith('text/html') && originalUrl) {
+      const saveOriginal = el('button', null, foot, 'скачать оригинал');
+      saveOriginal.type = 'button';
+      saveOriginal.onclick = async () => {
+        try {
+          const anchor = document.createElement('a');
+          anchor.href = await originalUrl(version);
+          anchor.download = 'page-original.html';
+          anchor.click();
+        } catch (error) { toast(String(error.message || error)); }
+      };
+    }
     if (version.files.copy) {
       const save = el('button', null, foot, 'скачать HTML');
       save.type = 'button';
@@ -376,6 +390,8 @@ export function render(data, env) {
           (older.refs || []).filter(link => !(version.refs || []).includes(link)).length;
         if (!added && !removed && !links && version.status === older.status && version.hash === older.hash) continue;
         out.push({url, when: version.when, index, added, removed, links,
+                  addedLines: (version.text || []).filter(line => !(older.text || []).includes(line)),
+                  removedLines: (older.text || []).filter(line => !(version.text || []).includes(line)),
                   status: version.status, before: older.status,
                   file: !added && !removed && !links && version.status === older.status});
       }
@@ -398,7 +414,9 @@ export function render(data, env) {
     if (logQuery) entries = entries.filter(entry => {
       if (entry.url.toLowerCase().includes(logQuery)) return true;
       const versions = pages.get(entry.url) || [];
-      return versions.some(version => (version.text || []).some(line => line.toLowerCase().includes(logQuery)));
+      if (versions.some(version => (version.text || []).some(line => line.toLowerCase().includes(logQuery)))) return true;
+      const diffLines = [...(entry.addedLines || []), ...(entry.removedLines || [])];
+      return diffLines.some(line => line.toLowerCase().includes(logQuery));
     });
     const head = el('div', 'head', stage);
     el('h2', null, head, 'Журнал изменений');
@@ -523,6 +541,13 @@ export function render(data, env) {
 
   let typing;
   const refresh = () => { if (mode === 'log') showLog(); else fillCatalog(); };
+
+  byId('catalog-toggle').onclick = () => {
+    const catalog = document.querySelector('.catalog');
+    const open = catalog.classList.toggle('open');
+    byId('catalog-toggle').setAttribute('aria-pressed', String(open));
+    if (open) byId('search').focus();
+  };
 
   document.addEventListener('keydown', event => {
     if (event.target.closest('input, select, textarea, dialog')) return;

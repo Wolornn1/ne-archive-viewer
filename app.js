@@ -74,6 +74,20 @@ async function pageUrl(name) {
   return rendered.get(key);
 }
 
+async function originalUrl(version) {
+  const key = 'raw:' + version.path;
+  if (!rendered.has(key)) {
+    rendered.set(key, decrypted(version.files.raw).then(async bytes => {
+      let html = await new Response(
+        new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      const base = '<base href="' + version.url + '">';
+      html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m => m + base) : base + html;
+      return URL.createObjectURL(new Blob([html], {type: 'text/html'}));
+    }).catch(error => { rendered.delete(key); throw error; }));
+  }
+  return rendered.get(key);
+}
+
 async function copyUrl(name) {
   const key = 'copy:' + name;
   if (!rendered.has(key)) {
@@ -126,7 +140,7 @@ async function load(secret) {
   keep(keyStorage, secret);
   byId('gate').hidden = true;
   byId('viewer').hidden = false;
-  render({versions, summary: main.summary || {}}, {byId, copyUrl, pageUrl, rawPage, toast});
+  render({versions, summary: main.summary || {}}, {byId, copyUrl, pageUrl, rawPage, originalUrl, toast});
   maybeDispatch(main.summary || {});
 }
 
