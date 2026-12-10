@@ -10,6 +10,8 @@ const coder = new TextEncoder();
 let cryptoKey = null;
 let activeSecret = '';
 let loadId = 0;
+let summaryCache = null;
+let timers = false;
 const blobs = new Map();
 
 function stored(name) {
@@ -140,8 +142,10 @@ async function load(secret) {
   keep(keyStorage, secret);
   byId('gate').hidden = true;
   byId('viewer').hidden = false;
-  render({versions, summary: main.summary || {}}, {byId, copyUrl, pageUrl, rawPage, originalUrl, toast});
-  maybeDispatch(main.summary || {});
+  summaryCache = main.summary || {};
+  render({versions, summary: summaryCache}, {byId, copyUrl, pageUrl, rawPage, originalUrl, toast});
+  maybeDispatch(summaryCache);
+  startTimers();
 }
 
 function token() { return stored(tokenStorage); }
@@ -180,6 +184,9 @@ async function dispatch(manual) {
     });
   if (response.status === 204) {
     toast('Проверка запущена. Обновление появится через пару минут.');
+    setTimeout(() => pollArchive().catch(() => {}), 60 * 1000);
+    setTimeout(() => pollArchive().catch(() => {}), 180 * 1000);
+    setTimeout(() => pollArchive().catch(() => {}), 300 * 1000);
     return true;
   }
   const message = response.status === 401 || response.status === 403
@@ -211,6 +218,30 @@ byId('screen-close').onclick = () => {
 byId('screen').addEventListener('close', () => {
   byId('screen').querySelector('iframe').src = '';
 });
+
+function startTimers() {
+  if (timers) return;
+  timers = true;
+  setInterval(() => {
+    if (document.hidden) return;
+    pollArchive().catch(() => {});
+  }, 2 * 60 * 1000);
+  setInterval(() => {
+    if (document.hidden) return;
+    maybeDispatch(summaryCache || {});
+  }, 20 * 60 * 1000);
+}
+
+async function pollArchive() {
+  if (!cryptoKey || !activeSecret) return;
+  const buffer = await decrypt('catalog.bin', {catalog: true, key: cryptoKey});
+  const catalog = JSON.parse(new TextDecoder().decode(buffer));
+  const time = catalog.summary && catalog.summary.time;
+  if (time && summaryCache && time !== summaryCache.time) {
+    toast('Архив обновился — обновляю страницу.');
+    await load(activeSecret);
+  }
+}
 
 function maybeDispatch(summary) {
   if (!token()) return;
