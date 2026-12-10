@@ -196,13 +196,6 @@ export function render(data, env) {
     el('b', null, legend, when(current.when));
     legend.append(document.createTextNode(' · версий: ' + versions.length));
     if (versions.length > 1) legend.append(document.createTextNode(' · ← → листают'));
-    line.addEventListener('keydown', event => {
-      if (event.key === 'ArrowLeft' && selectedVersion < versions.length - 1) {
-        selectedVersion++; show(selectedUrl, true); event.preventDefault();
-      } else if (event.key === 'ArrowRight' && selectedVersion > 0) {
-        selectedVersion--; show(selectedUrl, true); event.preventDefault();
-      }
-    });
     return line;
   }
 
@@ -384,7 +377,11 @@ export function render(data, env) {
       return versions && isPage(entry.url, versions);
     });
     const logQuery = byId('search').value.toLowerCase().trim();
-    if (logQuery) entries = entries.filter(entry => entry.url.toLowerCase().includes(logQuery));
+    if (logQuery) entries = entries.filter(entry => {
+      if (entry.url.toLowerCase().includes(logQuery)) return true;
+      const versions = pages.get(entry.url) || [];
+      return versions.some(version => (version.text || []).some(line => line.toLowerCase().includes(logQuery)));
+    });
     const head = el('div', 'head', stage);
     el('h2', null, head, 'Журнал изменений');
     el('span', 'host', head, entries.length + ' записей · каждая правка, даже одна строка');
@@ -508,6 +505,18 @@ export function render(data, env) {
 
   let typing;
   const refresh = () => { if (mode === 'log') showLog(); else fillCatalog(); };
+
+  document.addEventListener('keydown', event => {
+    if (event.target.closest('input, select, textarea, dialog')) return;
+    if (byId('screen').open || mode !== 'page' || !selectedUrl) return;
+    const versions = pages.get(selectedUrl);
+    if (!versions) return;
+    if (event.key === 'ArrowLeft' && selectedVersion < versions.length - 1) {
+      selectedVersion++; show(selectedUrl, true); event.preventDefault();
+    } else if (event.key === 'ArrowRight' && selectedVersion > 0) {
+      selectedVersion--; show(selectedUrl, true); event.preventDefault();
+    }
+  });
   byId('search').oninput = () => { clearTimeout(typing); typing = setTimeout(refresh, 130); };
   byId('log').onclick = () => {
     mode = mode === 'log' ? 'page' : 'log';
