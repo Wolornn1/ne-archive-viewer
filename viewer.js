@@ -383,6 +383,8 @@ export function render(data, env) {
       const versions = pages.get(entry.url);
       return versions && isPage(entry.url, versions);
     });
+    const logQuery = byId('search').value.toLowerCase().trim();
+    if (logQuery) entries = entries.filter(entry => entry.url.toLowerCase().includes(logQuery));
     const head = el('div', 'head', stage);
     el('h2', null, head, 'Журнал изменений');
     el('span', 'host', head, entries.length + ' записей · каждая правка, даже одна строка');
@@ -403,6 +405,7 @@ export function render(data, env) {
       anchorTag.click();
     };
     if (!entries.length) { el('p', 'muted', stage, 'Изменений пока нет.'); return; }
+    if (entries.length > 250) el('p', 'muted', stage, 'Показаны первые 250 из ' + entries.length + '. Уточни поиск или сайт.');
     const list = el('div', 'log', stage);
     for (const entry of entries.slice(0, 250)) {
       const parsed = new URL(entry.url);
@@ -504,7 +507,8 @@ export function render(data, env) {
   }
 
   let typing;
-  byId('search').oninput = () => { clearTimeout(typing); typing = setTimeout(fillCatalog, 130); };
+  const refresh = () => { if (mode === 'log') showLog(); else fillCatalog(); };
+  byId('search').oninput = () => { clearTimeout(typing); typing = setTimeout(refresh, 130); };
   byId('log').onclick = () => {
     mode = mode === 'log' ? 'page' : 'log';
     byId('log').setAttribute('aria-pressed', String(mode === 'log'));
@@ -517,7 +521,7 @@ export function render(data, env) {
         other.setAttribute('aria-pressed', String(other === button));
       }
       siteFilter = button.dataset.site;
-      fillCatalog();
+      if (mode === 'log') showLog(); else fillCatalog();
     };
   }
   const totop = byId('totop');
