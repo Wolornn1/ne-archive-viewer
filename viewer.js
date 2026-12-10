@@ -395,6 +395,14 @@ export function render(data, env) {
     byId('screen').querySelector('iframe').src = '';
   });
 
+  document.addEventListener('keydown', event => {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (event.key === '/' && tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA') {
+      event.preventDefault();
+      byId('search').focus();
+    }
+  });
+
   restore();
   fillCatalog();
 }

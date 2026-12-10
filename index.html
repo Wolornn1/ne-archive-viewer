@@ -101,7 +101,7 @@ button{font:inherit}
 
 /* time tape */
 .tape-wrap{display:grid;gap:8px}
-.tape{display:flex;align-items:center;gap:0;overflow-x:auto;padding:18px 20px 30px;scrollbar-width:thin}
+.tape{display:flex;align-items:center;gap:0;overflow-x:auto;padding:30px 20px 8px;scrollbar-width:thin}
 .tick{position:relative;flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;background:transparent;border:0;cursor:pointer}
 .tick::before{content:"";position:absolute;top:50%;left:0;right:0;height:1px;background:var(--line)}
 .tick:first-child::before{left:50%}
@@ -109,7 +109,7 @@ button{font:inherit}
 .tick span{position:relative;width:9px;height:9px;border-radius:50%;background:var(--paper);border:1px solid var(--ink);transition:transform .15s ease}
 .tick:hover span{transform:scale(1.35)}
 .tick[aria-pressed="true"] span{background:var(--ink);width:13px;height:13px;border-color:var(--ink)}
-.tick[aria-pressed="true"] .when{color:var(--ink)}.tick .when{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--muted);
+.tick[aria-pressed="true"] .when{color:var(--ink)}.tick .when{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--muted);
   white-space:nowrap;opacity:0;transition:opacity .15s ease;font-variant-numeric:tabular-nums}
 .tick:hover .when,.tick[aria-pressed="true"] .when{opacity:1}
 .tape-legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;padding-left:2px;font-variant-numeric:tabular-nums}
