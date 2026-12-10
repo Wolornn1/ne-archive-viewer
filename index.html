@@ -127,6 +127,21 @@ button{font:inherit}
 .tick:hover .when,.tick[aria-pressed="true"] .when{opacity:1}
 .tape-legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;padding-left:2px;font-variant-numeric:tabular-nums}
 .tape-legend b{color:var(--ink);font-weight:600}
+.versions{margin-top:2px}
+.versions summary{cursor:pointer;color:var(--muted);font-size:12.5px;list-style:none}
+.versions summary::-webkit-details-marker{display:none}
+.versions summary::after{content:" +"}
+.versions[open] summary::after{content:" −"}
+.vlist{display:grid;gap:0;margin-top:8px;max-height:340px;overflow:auto;border-top:1px solid var(--line-soft)}
+.vrow{display:grid;grid-template-columns:118px 84px minmax(0,1fr);gap:12px;align-items:baseline;
+  background:none;border:0;border-bottom:1px solid var(--line-soft);padding:7px 2px;
+  font:12.5px/1.4 var(--text);color:var(--muted);text-align:left;cursor:pointer}
+.vrow:hover{background:var(--card)}
+.vrow time{font-variant-numeric:tabular-nums}
+.vrow .val{color:var(--ink)}
+.vrow .note{justify-self:end;color:var(--muted)}
+.vrow[aria-current="true"]{color:var(--ink);background:var(--card)}
+.vrow[aria-current="true"] .note{color:var(--ink)}
 
 /* frames */
 .frames{display:grid;grid-template-columns:1fr 1fr;gap:18px}

@@ -48,6 +48,7 @@ export function render(data, env) {
   let selectedVersion = 0;
   let lastUrl = '';
   let mode = 'page';
+  let logPagesOnly = false;
 
   function isPage(url, versions) {
     const path = new URL(url).pathname;
@@ -173,6 +174,24 @@ export function render(data, env) {
     }
     const legend = el('div', 'tape-legend', wrap);
     const current = versions[selectedVersion];
+    const details = el('details', 'versions', wrap);
+    el('summary', null, details, 'Список версий · ' + versions.length);
+    const list = el('div', 'vlist', details);
+    for (let index = 0; index < versions.length; index++) {
+      const item = versions[index];
+      const older = versions[index + 1];
+      const row = el('button', 'vrow', list);
+      row.type = 'button';
+      row.setAttribute('aria-current', String(index === selectedVersion));
+      el('time', null, row, time(item.when));
+      el('span', 'val', row, 'HTTP ' + item.status);
+      const notes = [];
+      if (index === selectedVersion) notes.push('сейчас');
+      if (older && item.hash && older.hash && item.hash !== older.hash) notes.push('изменение');
+      if (!older) notes.push('первая');
+      el('span', 'note', row, notes.join(' · '));
+      row.onclick = () => { if (selectedVersion !== index) { selectedVersion = index; show(selectedUrl, true); } };
+    }
     legend.append(document.createTextNode('момент: '));
     el('b', null, legend, when(current.when));
     legend.append(document.createTextNode(' · версий: ' + versions.length));
@@ -360,9 +379,19 @@ export function render(data, env) {
     stage.replaceChildren();
     let entries = changes();
     if (siteFilter) entries = entries.filter(entry => new URL(entry.url).hostname.endsWith(siteFilter));
+    if (logPagesOnly) entries = entries.filter(entry => {
+      const versions = pages.get(entry.url);
+      return versions && isPage(entry.url, versions);
+    });
     const head = el('div', 'head', stage);
     el('h2', null, head, 'Журнал изменений');
     el('span', 'host', head, entries.length + ' записей · каждая правка, даже одна строка');
+    const pagesOnly = el('label', 'toggle', head);
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = logPagesOnly;
+    checkbox.onchange = () => { logPagesOnly = checkbox.checked; showLog(); };
+    pagesOnly.append(checkbox, document.createTextNode(' только страницы'));
     const save = el('button', 'share', head, 'скачать журнал');
     save.type = 'button';
     save.onclick = () => {
