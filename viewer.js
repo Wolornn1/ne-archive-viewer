@@ -1,5 +1,5 @@
 export function render(data, env) {
-  const {byId, copyUrl, pageUrl, toast} = env;
+  const {byId, copyUrl, pageUrl, rawPage, toast} = env;
   const pages = new Map();
   for (const version of data.versions) {
     if (!pages.has(version.url)) pages.set(version.url, []);
@@ -134,8 +134,8 @@ export function render(data, env) {
         toast(String(error.message || error));
       }
     } else if (version.files.page) {
-      title.textContent = 'Копии страницы ещё нет';
-      note.textContent = 'Пока доступен текстовый снимок этой версии.';
+      title.textContent = 'Копия страницы ещё не снята';
+      note.textContent = 'Пока можно открыть текстовый снимок этой версии. Копия появится при следующем изменении.';
       hint.append(note);
       const open = el('button', 'btn', hint);
       open.type = 'button';
@@ -183,7 +183,11 @@ export function render(data, env) {
     full.textContent = 'Во весь экран';
     full.onclick = async () => {
       try {
-        const src = iframe.src || (version.files.page ? await pageUrl(version.files.page) : '');
+        let src = iframe.src;
+        if (!src) {
+          if (version.files.copy) src = await copyUrl(version.files.copy);
+          else if (version.files.page) src = await pageUrl(version.files.page);
+        }
         if (!src) { toast('Для этой версии пока нет копии страницы.'); return; }
         openScreen(src, version);
       } catch (error) { toast(String(error.message || error)); }

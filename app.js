@@ -69,6 +69,18 @@ async function copyUrl(name) {
   return URL.createObjectURL(new Blob([html], {type: 'text/html'}));
 }
 
+async function rawPage(version) {
+  const bytes = await decrypted(version.files.raw);
+  let html = await new Response(
+    new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  html = html.replace(/<script\b[\s\S]*?<\/script>/gi, '');
+  const base = '<base href="' + version.url + '">';
+  html = /<head[^>]*>/i.test(html)
+    ? html.replace(/<head[^>]*>/i, match => match + base)
+    : base + html;
+  return URL.createObjectURL(new Blob([html], {type: 'text/html'}));
+}
+
 function normalize(versions) {
   return versions.filter(({url, files}) => {
     if (!files) return false;
@@ -97,7 +109,7 @@ async function load(secret) {
   keep(keyStorage, secret);
   byId('gate').hidden = true;
   byId('viewer').hidden = false;
-  render({versions, summary: main.summary || {}}, {byId, copyUrl, pageUrl, toast});
+  render({versions, summary: main.summary || {}}, {byId, copyUrl, pageUrl, rawPage, toast});
   maybeDispatch(main.summary || {});
 }
 
