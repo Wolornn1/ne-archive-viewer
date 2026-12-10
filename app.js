@@ -2,157 +2,191 @@ import { render } from './viewer.js';
 
 const byId = id => document.getElementById(id);
 const base = 'https://raw.githubusercontent.com/Wolornn1/ne-archive-viewer/vault/';
-const storage = 'ne-archive-viewer-key-v1';
+const keyStorage = 'ne-archive-viewer-key-v1';
+const tokenStorage = 'ne-archive-viewer-token-v1';
+const attemptStorage = 'ne-archive-viewer-token-v1-at';
 const coder = new TextEncoder();
-const decoder = new TextDecoder();
-let cryptoKey;
-let activeSecret;
-let loadId = 0;
-const objects = new Map();
 
-async function decrypt(name, { catalog = false, optional = false, key = cryptoKey } = {}) {
+let cryptoKey = null;
+let activeSecret = '';
+let loadId = 0;
+const blobs = new Map();
+
+function stored(name) {
+  try { return localStorage.getItem(name) || sessionStorage.getItem(name) || ''; } catch { return ''; }
+}
+function keep(name, value) {
+  try { localStorage.setItem(name, value); } catch {}
+}
+function forget(name) {
+  try { localStorage.removeItem(name); sessionStorage.removeItem(name); } catch {}
+}
+
+function toast(message) {
+  const node = document.createElement('div');
+  node.textContent = message;
+  node.style.cssText = 'position:fixed;left:20px;bottom:20px;z-index:60;max-width:min(420px,80vw);' +
+    'padding:12px 16px;border-radius:12px;background:rgba(21,32,43,.96);border:1px solid #2b3b4b;' +
+    'color:#ece7de;font:500 13.5px/1.5 Manrope,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.45);' +
+    'opacity:0;transform:translateY(6px);transition:opacity .2s ease,transform .2s ease';
+  document.body.append(node);
+  requestAnimationFrame(() => { node.style.opacity = '1'; node.style.transform = 'none'; });
+  setTimeout(() => {
+    node.style.opacity = '0';
+    node.style.transform = 'translateY(6px)';
+    setTimeout(() => node.remove(), 260);
+  }, 4200);
+}
+
+async function decrypt(name, {catalog = false, optional = false, key = cryptoKey} = {}) {
   const valid = catalog ? ['catalog.bin', 'initial.bin'].includes(name)
     : /^objects\/[a-f0-9]{2}\/[a-f0-9]{64}\.bin$/.test(name);
   if (!valid) throw Error('Некорректный адрес снимка.');
-  const response = await fetch(base + name, { cache: catalog ? 'no-store' : 'default', credentials: 'omit' });
+  const response = await fetch(base + name, {cache: catalog ? 'no-store' : 'default', credentials: 'omit'});
   if (optional && response.status === 404) return null;
-  if (!response.ok) throw Error('Архив сейчас недоступен. Повтори попытку чуть позже.');
+  if (!response.ok) throw Error('Архив сейчас недоступен. Попробуй ещё раз.');
   const data = new Uint8Array(await response.arrayBuffer());
-  return crypto.subtle.decrypt({ name:'AES-GCM', iv:data.slice(0,12), additionalData:coder.encode(name) },
-    key, data.slice(12));
+  return crypto.subtle.decrypt(
+    {name: 'AES-GCM', iv: data.slice(0, 12), additionalData: coder.encode(name)}, key, data.slice(12));
 }
 
-function encryptedFile(name, type) {
-  if (!objects.has(name)) {
-    const file = decrypt(name).then(bytes => URL.createObjectURL(new Blob([bytes], {type})))
-      .catch(error => {objects.delete(name);throw error;});
-    objects.set(name,file);
+function decrypted(name) {
+  if (!blobs.has(name)) {
+    blobs.set(name, decrypt(name).catch(error => {blobs.delete(name);throw error;}));
   }
-  return objects.get(name);
+  return blobs.get(name);
 }
 
-function releaseObjects() {
-  for (const promise of objects.values()) promise.then(URL.revokeObjectURL).catch(()=>{});
-  objects.clear();
+async function pageUrl(name) {
+  const bytes = await decrypted(name);
+  return URL.createObjectURL(new Blob([bytes], {type: 'text/html'}));
 }
 
-function notice(message) {
-  const target = byId('viewer').hidden ? byId('message') : byId('monitor');
-  target.hidden = false;
-  target.textContent = message;
-}
-async function attempt(action) {
-  try { await action(); }
-  catch (error) {
-    notice(error.name === 'OperationError' ? 'Ключ не подошёл. Проверь личную ссылку.' : error.message);
-  }
+async function copyUrl(name) {
+  const bytes = await decrypted(name);
+  const html = await new Response(
+    new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return URL.createObjectURL(new Blob([html], {type: 'text/html'}));
 }
 
 function normalize(versions) {
-  return versions.filter(({url,files}) => {
+  return versions.filter(({url, files}) => {
+    if (!files) return false;
     try {
       const address = new URL(url);
-      return address.protocol === 'https:' && ['www.neyoutube.com','neyoutube.com','netwitch.tv','www.netwitch.tv']
-        .includes(address.hostname) && files;
+      return address.protocol === 'https:' &&
+        ['www.neyoutube.com', 'neyoutube.com', 'netwitch.tv', 'www.netwitch.tv'].includes(address.hostname);
     } catch { return false; }
   });
 }
 
 async function load(secret) {
-  secret = secret.trim();
+  secret = String(secret || '').trim();
   if (!/^[\w-]{43}$/.test(secret)) throw Error('Введи полный ключ из личной ссылки.');
   const generation = ++loadId;
-  const bytes = Uint8Array.from(atob(secret.replace(/-/g,'+').replace(/_/g,'/')+'='), c=>c.charCodeAt(0));
-  const key = await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
-  notice('Открываю историю…');
-  const [main, seed] = await Promise.all(['catalog.bin','initial.bin'].map((name,index) =>
-    decrypt(name,{catalog:true, optional:index===1, key}).then(buffer=>buffer && JSON.parse(decoder.decode(buffer)))));
+  const bytes = Uint8Array.from(atob(secret.replace(/-/g, '+').replace(/_/g, '/') + '='), ch => ch.charCodeAt(0));
+  const key = await crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['decrypt']);
+  const [main, seed] = await Promise.all(['catalog.bin', 'initial.bin'].map((name, index) =>
+    decrypt(name, {catalog: true, optional: index === 1, key})
+      .then(buffer => buffer && JSON.parse(new TextDecoder().decode(buffer)))));
   if (generation !== loadId) return;
-  const versions = new Map(normalize([...(seed?.versions || []), ...main.versions]).map(v=>[v.path,v]));
-  const archive = [...versions.values()].sort((a,b)=>Date.parse(b.when)-Date.parse(a.when) || b.path.localeCompare(a.path));
-  releaseObjects();
-  cryptoKey=key;
-  activeSecret=secret;
-  try { localStorage.setItem(storage,secret); } catch {}
-  byId('gate').hidden=true;
-  byId('viewer').hidden=false;
-  byId('tools').hidden=false;
-  byId('key').value='';
-  const pause = main.retry_after > Date.now()/1000
-    ? ' · пауза до ' + new Intl.DateTimeFormat('ru-RU',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Krasnoyarsk'})
-      .format(new Date(main.retry_after*1000)) : '';
-  notice('Проверки запускаются при открытии архива' + pause);
-  render({versions:archive, summary:main.summary},byId,encryptedFile,attempt);
-  maybeRefresh(main.summary);
+  const merged = new Map(normalize([...(seed?.versions || []), ...main.versions]).map(version => [version.path, version]));
+  const versions = [...merged.values()].sort((a, b) => Date.parse(b.when) - Date.parse(a.when));
+  cryptoKey = key;
+  activeSecret = secret;
+  keep(keyStorage, secret);
+  byId('gate').hidden = true;
+  byId('viewer').hidden = false;
+  render({versions, summary: main.summary || {}}, {byId, copyUrl, pageUrl, toast});
+  maybeDispatch(main.summary || {});
+}
+
+function token() { return stored(tokenStorage); }
+function showTokenState() {
+  byId('token-state').textContent = token()
+    ? 'Токен сохранён: проверка запускается сама, когда архив устаревает.'
+    : 'Токен не задан. Проверку можно запустить кнопкой «Проверить сейчас».';
+}
+byId('save-token').onclick = () => {
+  keep(tokenStorage, byId('token').value.trim());
+  byId('token').value = '';
+  showTokenState();
+  toast('Токен сохранён на этом устройстве.');
+};
+showTokenState();
+
+async function dispatch(manual) {
+  const value = token();
+  if (!value) {
+    toast('Нет токена. Добавь его в блоке «Автообновление».');
+    return false;
+  }
+  const last = Number(localStorage.getItem(attemptStorage) || 0);
+  if (!manual && Date.now() - last < 30 * 60 * 1000) return false;
+  localStorage.setItem(attemptStorage, String(Date.now()));
+  const response = await fetch(
+    'https://api.github.com/repos/Wolornn1/ne-site-monitor/actions/workflows/ne-archive.yml/dispatches',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + value,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28'
+      },
+      body: JSON.stringify({ref: 'main'})
+    });
+  if (response.status === 204) {
+    toast('Проверка запущена. Обновление появится через пару минут.');
+    return true;
+  }
+  const message = response.status === 401 || response.status === 403
+    ? 'Токен не подошёл или у него нет права Actions: запись.'
+    : 'GitHub не принял запуск: код ' + response.status + '.';
+  if (manual) toast(message);
+  return false;
+}
+
+byId('check').onclick = () => dispatch(true).catch(error => toast(String(error.message || error)));
+byId('invite').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.origin + location.pathname + '#key=' + activeSecret);
+    toast('Личная ссылка скопирована. Она открывает архив.');
+  } catch {
+    toast('Не удалось скопировать ссылку.');
+  }
+};
+byId('refresh').onclick = () => load(activeSecret).catch(error => toast(String(error.message || error)));
+byId('lock').onclick = () => {
+  forget(keyStorage);
+  location.reload();
+};
+byId('screen-close').onclick = () => {
+  const dialog = byId('screen');
+  dialog.querySelector('iframe').src = '';
+  dialog.close();
+};
+byId('screen').addEventListener('close', () => {
+  byId('screen').querySelector('iframe').src = '';
+});
+
+function maybeDispatch(summary) {
+  if (!token()) return;
+  const at = Date.parse(summary && summary.time || '');
+  if (!Number.isFinite(at) || Date.now() - at > 2 * 3600 * 1000 + 10 * 60 * 1000) {
+    dispatch(false).catch(() => {});
+  }
 }
 
 byId('unlock').onsubmit = event => {
   event.preventDefault();
-  attempt(()=>load(byId('key').value));
+  const message = byId('message');
+  message.textContent = 'Открываю архив…';
+  load(byId('key').value).catch(error => { message.textContent = error.message || String(error); });
 };
-byId('refresh').onclick = () => attempt(()=>load(activeSecret));
-byId('lock').onclick = () => {
-  try { localStorage.removeItem(storage); sessionStorage.removeItem(storage); } catch {}
-  location.reload();
-};
-
-const tokenKey = 'ne-archive-viewer-token-v1';
-const attemptKey = 'ne-archive-viewer-token-v1-at';
-function token() { try { return localStorage.getItem(tokenKey) || ''; } catch { return ''; } }
-function showTokenState() {
-  byId('token-state').textContent = token()
-    ? 'Токен сохранён: проверка запускается сама, когда архив устаревает.'
-    : 'Токен не задан. Без него проверку можно запустить только кнопкой ниже.';
-}
-byId('save-token').onclick = () => {
-  try { localStorage.setItem(tokenKey, byId('token').value.trim()); } catch {}
-  byId('token').value = '';
-  showTokenState();
-  notice('Токен сохранён на этом устройстве.');
-};
-showTokenState();
-
-async function dispatchRun(manual) {
-  if (!token()) {
-    notice('Нет токена: добавь его в блоке «Автообновление без ПК».');
-    return;
-  }
-  const last = Number(localStorage.getItem(attemptKey) || 0);
-  if (!manual && Date.now() - last < 30 * 60 * 1000) return;
-  localStorage.setItem(attemptKey, String(Date.now()));
-  const response = await fetch('https://api.github.com/repos/Wolornn1/ne-site-monitor/actions/workflows/ne-archive.yml/dispatches', {
-    method: 'POST',
-    headers: {Authorization: 'Bearer ' + token(), Accept: 'application/vnd.github+json',
-              'X-GitHub-Api-Version': '2022-11-28'},
-    body: JSON.stringify({ref: 'main'})
-  });
-  if (response.status === 204) {
-    notice('Проверка запущена. Обновление появится через пару минут.');
-    return;
-  }
-  throw Error(response.status === 401 || response.status === 403
-    ? 'Токен не подошёл или у него нет права Actions: запись.'
-    : 'GitHub не принял запуск: код ' + response.status + '.');
-}
-byId('check').onclick = () => attempt(() => dispatchRun(true));
-function maybeRefresh(summary) {
-  if (!token()) return;
-  const at = Date.parse(summary && summary.time || '');
-  if (!Number.isFinite(at) || Date.now() - at > 2 * 3600 * 1000 + 10 * 60 * 1000) {
-    dispatchRun(false).catch(() => {});
-  }
-}
-byId('invite').onclick = () => attempt(async()=>{
-  await navigator.clipboard.writeText(location.origin+location.pathname+'#key='+activeSecret);
-  notice('Личная ссылка скопирована. Она открывает архив.');
-});
-byId('snapshot').addEventListener('close',()=>{
-  byId('snapshot').querySelector('iframe').removeAttribute('src');
-  byId('snapshot').querySelector('img').removeAttribute('src');
-});
 
 const fromLink = new URLSearchParams(location.hash.slice(1)).get('key');
-if (fromLink) history.replaceState(null,'',location.pathname+location.search);
-let remembered;
-try { remembered=localStorage.getItem(storage) || sessionStorage.getItem(storage); } catch {}
-if (fromLink || remembered) attempt(()=>load(fromLink || remembered));
+if (fromLink) history.replaceState(null, '', location.pathname + location.search);
+const remembered = fromLink || stored(keyStorage);
+if (remembered) {
+  load(remembered).catch(error => { byId('message').textContent = error.message || String(error); });
+}

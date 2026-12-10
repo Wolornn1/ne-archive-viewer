@@ -1,45 +1,245 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Архив NE — история сайтов</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хроника NE — архив страниц</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src blob:; frame-src blob:; connect-src https://raw.githubusercontent.com https://api.github.com blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https:; font-src https: data:; img-src https: data:; media-src https: data:; frame-src blob:; connect-src https://raw.githubusercontent.com https://api.github.com blob:; base-uri 'none'; form-action 'none'">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#111620;--panel:#1a2332;--line:#354258;--ink:#f6f5f2;--muted:#b3bed1;--accent:#fac598;--up:#aff1c6;--down:#ffb6bc}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
-main{max-width:1300px;margin:auto;padding:36px 26px 56px}h1{font-size:clamp(2rem,4vw,3.8rem);line-height:1;margin:0 0 14px;letter-spacing:-.05em}h2,h3{line-height:1.2}
-header{border-top:5px solid var(--accent);padding:24px 0 28px}#summary,.muted{color:var(--muted)}nav{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 20px}
-input,select,button{background:var(--panel);color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit}input{flex:1;min-width:190px}
-button{cursor:pointer;text-align:left}button:hover,button[aria-current=true]{border-color:var(--accent)}a{color:var(--accent);overflow-wrap:anywhere}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.layout{display:grid;grid-template-columns:minmax(245px,31%) minmax(0,1fr);gap:22px}
-aside{display:grid;align-content:start;gap:6px;max-height:68vh;overflow:auto;padding-right:6px}aside button{overflow-wrap:anywhere;display:grid;gap:2px}
-article{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}h2{margin-top:0;overflow-wrap:anywhere}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.box{min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-wrap:anywhere}.box img{display:block;width:100%;margin:12px 0;border-radius:4px}.box h3{margin:0 0 8px}.box select{width:100%}.plus{color:var(--up)}.minus{color:var(--down)}
-ul{padding-left:22px}li{margin:4px 0;overflow-wrap:anywhere}#coverage{margin-top:22px}summary{cursor:pointer}code{overflow-wrap:anywhere}
-@media(max-width:750px){main{padding:18px 14px}.layout{grid-template-columns:1fr}aside{max-height:36vh}article{padding:14px}}
-@media(max-width:460px){.pair{grid-template-columns:1fr}}
+:root{
+  --shell:#0a0f14;--panel:#101821;--panel-2:#15202b;--line:#22303d;
+  --ink:#ece7de;--muted:#8fa0b1;--soft:#b9c4cf;
+  --amber:#e2a25e;--amber-soft:#f0c48d;--mint:#8fc7b3;
+  --up:#8fd6a4;--down:#e79292;--radius:16px;
+  --display:"Unbounded",system-ui,sans-serif;--text:"Manrope",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:
+    radial-gradient(1200px 620px at 78% -12%, rgba(226,162,94,.16), transparent 62%),
+    radial-gradient(900px 520px at 8% 0%, rgba(143,199,179,.10), transparent 58%),
+    linear-gradient(180deg,#0b1117 0%,var(--shell) 46%,#080d12 100%);
+  color:var(--ink);font:400 15.5px/1.6 var(--text);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+::selection{background:rgba(226,162,94,.28)}
+a{color:var(--amber-soft);text-decoration:none;border-bottom:1px solid rgba(226,162,94,.35)}
+a:hover{border-color:var(--amber-soft)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
 
-[hidden]{display:none!important}.subtitle{font-size:clamp(1.05rem,2.4vw,1.4rem);color:var(--accent);margin:0 0 12px}
-.tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
-.gate{max-width:560px;border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--panel)}
-.gate input{min-width:120px}.gate button[type=submit]{background:var(--accent);color:#171a22;border-color:transparent;font-weight:650}
-#message{color:var(--accent)}#monitor{margin:8px 0}.box .tools{align-items:flex-start}
-.box img{aspect-ratio:16/8;object-fit:cover;object-position:top;background:var(--panel)}.box img.shot{aspect-ratio:auto;max-height:430px;object-fit:cover}
-dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:min(980px,94vw);padding:14px}
-dialog::backdrop{background:#070a10c9}dialog form{margin-bottom:10px}iframe{width:100%;height:min(68vh,720px);border:0}
-dialog img{width:100%;max-height:min(76vh,900px);object-fit:contain;border-radius:8px;background:var(--panel)}
-</style></head><body><main>
-<header><h1>Архив NE</h1><p class="subtitle">NE YouTube и NE Twitch</p><div id="summary"></div><p id="monitor" class="muted" hidden></p><div class="tools" id="tools" hidden><button id="refresh" type="button">Обновить</button><button id="check" type="button">Проверить сайты сейчас</button><button id="invite" type="button">Скопировать личную ссылку</button><button id="lock" type="button">Закрыть архив</button><a href="https://github.com/Wolornn1/ne-site-monitor/actions/workflows/ne-archive.yml">Журнал бота ↗</a></div></header>
+/* ---------- unlock ---------- */
+.gate{min-height:100svh;display:grid;place-items:center;padding:32px 20px}
+.gate-card{width:min(760px,100%);animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.kicker{font:500 12px/1 var(--text);letter-spacing:.22em;text-transform:uppercase;color:var(--amber);margin:0 0 22px}
+.gate h1{font:500 clamp(2.6rem,7vw,4.6rem)/1.02 var(--display);letter-spacing:-.03em;margin:0 0 18px}
+.gate h1 em{font-style:normal;color:var(--amber)}
+.gate-lead{max-width:46ch;color:var(--soft);margin:0 0 34px;font-size:16.5px}
+.field{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.field input{
+  flex:1 1 260px;background:rgba(16,24,33,.8);color:var(--ink);
+  border:1px solid var(--line);border-bottom-color:rgba(226,162,94,.55);
+  border-radius:12px;padding:15px 16px;font:400 16px/1 var(--text);
+}
+.field input::placeholder{color:#66768a}
+.btn{
+  appearance:none;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);
+  padding:13px 18px;border-radius:12px;font:600 14.5px/1 var(--text);cursor:pointer;
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.btn:hover{border-color:rgba(226,162,94,.65);background:#1a2733}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--amber);border-color:var(--amber);color:#191207}
+.btn-primary:hover{background:var(--amber-soft);border-color:var(--amber-soft)}
+.gate-note{margin:16px 0 0;color:var(--muted);font-size:13.5px;max-width:52ch}
+.status{margin:14px 0 0;color:var(--amber-soft);font-size:14px;min-height:1.2em}
+.settings{margin-top:34px;border-top:1px solid rgba(34,48,61,.8);padding-top:16px}
+.settings summary{cursor:pointer;color:var(--muted);font-size:13.5px;list-style:none}
+.settings summary::-webkit-details-marker{display:none}
+.settings summary::before{content:"＋";display:inline-block;margin-right:8px;color:var(--amber)}
+.settings[open] summary::before{content:"－"}
+.settings p{color:var(--muted);font-size:13.5px;max-width:58ch}
+.settings code{color:var(--soft);font-size:12.5px}
+
+/* ---------- workspace ---------- */
+.top{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+  padding:16px clamp(16px,3vw,34px);
+  background:rgba(9,14,19,.82);backdrop-filter:blur(14px);border-bottom:1px solid rgba(34,48,61,.75);
+}
+.brand{display:flex;align-items:baseline;gap:12px;min-width:0}
+.brand strong{font:600 19px/1 var(--display);letter-spacing:-.02em}
+.brand span{color:var(--muted);font-size:12.5px;letter-spacing:.16em;text-transform:uppercase}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.chip{
+  border:1px solid var(--line);border-radius:999px;padding:7px 12px;
+  color:var(--soft);font-size:12.5px;white-space:nowrap;background:rgba(16,24,33,.55)
+}
+.chip b{color:var(--ink);font-weight:600}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools .btn{padding:9px 13px;border-radius:10px;font-size:13px}
+
+.workspace{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:clamp(16px,2vw,26px);padding:clamp(16px,2.4vw,30px) clamp(16px,3vw,34px) 60px}
+@media(max-width:920px){.workspace{grid-template-columns:1fr}}
+
+.index{align-self:start;position:sticky;top:86px;display:grid;gap:14px}
+.filters{display:grid;gap:9px}
+.filters input,.filters select{
+  width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);
+  border-radius:11px;padding:11px 12px;font:400 14px/1.2 var(--text)
+}
+.filters .row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.list{display:grid;gap:6px;max-height:min(64vh,640px);overflow:auto;padding-right:4px;scrollbar-width:thin}
+.entry{
+  display:grid;gap:3px;text-align:left;width:100%;cursor:pointer;
+  background:transparent;border:1px solid transparent;border-left:2px solid transparent;
+  border-radius:10px;padding:10px 12px;color:var(--ink);font:inherit;
+  transition:background .16s ease,border-color .16s ease;
+}
+.entry:hover{background:rgba(21,32,43,.75)}
+.entry[aria-current="true"]{background:rgba(226,162,94,.08);border-color:rgba(226,162,94,.28);border-left-color:var(--amber)}
+.entry strong{font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+.entry small{color:var(--muted);font-size:12px;display:flex;gap:8px;flex-wrap:wrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--amber);display:inline-block;margin-right:2px;vertical-align:1px}
+.empty{color:var(--muted);font-size:14px;padding:18px 4px}
+
+.stage{min-width:0;display:grid;gap:18px}
+.stage-head{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.stage-head h2{font:500 clamp(1.4rem,2.6vw,2.1rem)/1.15 var(--display);letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
+.stage-head .host{color:var(--muted);font-size:13.5px;margin:0}
+.stage-head .site-link{margin-left:auto;font-size:13.5px}
+
+.views{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.6vw,18px)}
+.views.single{grid-template-columns:1fr}
+@media(max-width:1100px){.views{grid-template-columns:1fr}}
+
+.view{min-width:0;display:grid;gap:10px;background:linear-gradient(180deg,rgba(21,32,43,.75),rgba(16,24,33,.9));border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.view-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.view-head .label{font:600 12px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.view-head select{
+  flex:1 1 150px;min-width:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);
+  border-radius:9px;padding:8px 10px;font:400 13px/1.2 var(--text)
+}
+.frame{
+  position:relative;height:clamp(340px,52vh,620px);border:1px solid rgba(34,48,61,.9);
+  border-radius:11px;overflow:hidden;background:#080c11;
+}
+.frame iframe{width:100%;height:100%;border:0;display:block;background:#fff;color-scheme:light}
+.frame .hint{
+  position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;
+  padding:24px;color:var(--muted);background:rgba(8,12,17,.92);font-size:13.5px
+}
+.frame .hint strong{color:var(--soft);font-size:14.5px;font-weight:600}
+.frame.loaded .hint{display:none}
+.view-actions{display:flex;gap:8px;flex-wrap:wrap}
+.view-actions .btn{padding:8px 11px;border-radius:9px;font-size:12.5px}
+
+.followers,.changes{background:rgba(16,24,33,.7);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.followers h3,.changes h3{font:600 12px/1 var(--text);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.follower-now{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}
+.follower-now b{font:500 26px/1 var(--display);letter-spacing:-.02em}
+.follower-now span{color:var(--muted);font-size:13px}
+.timeline{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
+.timeline li{display:flex;gap:10px;align-items:baseline;font-size:13.5px;color:var(--soft);border-bottom:1px dashed rgba(34,48,61,.6);padding-bottom:5px}
+.timeline time{color:var(--muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.delta{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}
+.delta.up{color:var(--up)}.delta.down{color:var(--down)}.delta.flat{color:var(--muted)}
+.changes .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.changes .grid{grid-template-columns:1fr}}
+.changes h4{margin:0 0 8px;font-size:13px;color:var(--soft);font-weight:600}
+.changes ul{margin:0;padding-left:18px;display:grid;gap:3px;max-height:220px;overflow:auto}
+.changes li{font-size:13.5px;color:var(--soft);overflow-wrap:anywhere}
+.changes li.plus{color:var(--up)}.changes li.minus{color:var(--down)}
+.changes p{margin:0;color:var(--muted);font-size:13.5px}
+
+/* fullscreen */
+dialog#screen{width:min(1500px,96vw);height:min(94vh,1100px);padding:0;border:1px solid var(--line);border-radius:14px;background:#0a0f14;color:var(--ink)}
+dialog#screen::backdrop{background:rgba(4,7,10,.82);backdrop-filter:blur(6px)}
+.screen-bar{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.screen-bar strong{font:500 14px/1 var(--display);letter-spacing:-.01em}
+.screen-bar .btn{margin-left:auto;padding:8px 12px;border-radius:9px;font-size:13px}
+dialog#screen iframe{width:100%;height:calc(100% - 52px);border:0;background:#fff}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
 <section class="gate" id="gate">
-<h2>Открыть архив</h2><p>Открой личную ссылку или введи ключ. Ключ запомнится на этом устройстве, кнопка «Закрыть архив» его забудет.</p>
-<form id="unlock"><label for="key">Ключ архива</label><div class="tools"><input type="password" id="key" autocomplete="off" required><button type="submit">Открыть</button></div></form>
-<p id="message" role="status"></p></section>
-<details id="setup"><summary>Автообновление без ПК</summary>
-<p>Вставь токен GitHub с правом <code>Actions: запись</code> для репозитория <code>ne-site-monitor</code>. Токен остаётся в этом браузере и запускает проверку, когда архив устарел.</p>
-<div class="tools"><input type="password" id="token" autocomplete="off" aria-label="Токен GitHub" placeholder="github_pat_…"><button type="button" id="save-token">Сохранить токен</button></div>
-<p id="token-state" class="muted"></p>
-</details>
-<div id="viewer" hidden><nav aria-label="Фильтры"><input id="query" type="search" aria-label="Поиск по адресу или тексту" placeholder="Поиск по адресу или тексту"><select id="site" aria-label="Сайт"><option value="">Оба сайта</option><option value="neyoutube.com">NE YouTube</option><option value="netwitch.tv">NE Twitch</option></select><select id="scope" aria-label="Тип адреса"><option value="pages">Страницы</option><option value="all">Все адреса</option><option value="assets">Ресурсы</option></select><select id="kind" aria-label="Версии"><option value="">Все адреса</option><option value="changes">Только с изменениями</option></select></nav>
-<div class="layout"><aside id="pages" aria-label="Адреса"></aside><article id="detail" aria-live="polite"></article></div>
-<details id="coverage"><summary>Охват и ошибки последнего обхода</summary><ul id="health"></ul></details></div>
-<dialog id="snapshot"><form method="dialog"><button type="submit">Закрыть снимок</button></form><img alt="Снимок страницы" hidden><iframe title="Сохранённая страница" sandbox></iframe></dialog>
-</main><script type="module" src="app.js"></script></body></html>
+  <div class="gate-card">
+    <p class="kicker">Архив NE YouTube и NE Twitch</p>
+    <h1>Хроника <em>NE</em></h1>
+    <p class="gate-lead">Каждая версия — сама страница, какой она была в тот момент. Открывай, листай, сравнивай.</p>
+    <form id="unlock">
+      <div class="field">
+        <input type="password" id="key" autocomplete="off" required placeholder="Ключ архива" aria-label="Ключ архива">
+        <button class="btn btn-primary" type="submit">Открыть архив</button>
+      </div>
+    </form>
+    <p class="status" id="message" role="status"></p>
+    <p class="gate-note">Ключ запомнится на этом устройстве. Кнопка «Закрыть архив» его забудет.</p>
+    <details class="settings" id="setup">
+      <summary>Автообновление</summary>
+      <p>Чтобы проверка запускалась сама, когда архив устарел, вставь токен GitHub с правом <code>Actions: запись</code> для репозитория <code>ne-site-monitor</code>. Токен остаётся в этом браузере.</p>
+      <div class="field">
+        <input type="password" id="token" autocomplete="off" placeholder="github_pat_…" aria-label="Токен GitHub">
+        <button class="btn" type="button" id="save-token">Сохранить токен</button>
+      </div>
+      <p class="status" id="token-state"></p>
+    </details>
+  </div>
+</section>
+
+<div id="viewer" hidden>
+  <header class="top">
+    <div class="brand"><strong>Хроника NE</strong><span>архив страниц</span></div>
+    <div class="chips" id="stats"></div>
+    <div class="tools">
+      <button class="btn" type="button" id="check">Проверить сейчас</button>
+      <button class="btn" type="button" id="invite">Личная ссылка</button>
+      <button class="btn" type="button" id="refresh">Обновить</button>
+      <button class="btn" type="button" id="lock">Закрыть</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="index">
+      <div class="filters">
+        <input id="search" type="search" placeholder="Адрес или текст страницы" aria-label="Поиск по адресу или тексту">
+        <div class="row">
+          <select id="site" aria-label="Сайт">
+            <option value="">Оба сайта</option>
+            <option value="neyoutube.com">NE YouTube</option>
+            <option value="netwitch.tv">NE Twitch</option>
+          </select>
+          <select id="scope" aria-label="Тип адреса">
+            <option value="pages">Страницы</option>
+            <option value="assets">Ресурсы</option>
+            <option value="all">Всё</option>
+          </select>
+        </div>
+        <select id="changes" aria-label="Версии">
+          <option value="">Все адреса</option>
+          <option value="changed">Только изменявшиеся</option>
+        </select>
+      </div>
+      <div class="list" id="index" role="list"></div>
+    </aside>
+
+    <main class="stage" id="stage"></main>
+  </div>
+
+  <dialog id="screen">
+    <div class="screen-bar"><strong id="screen-title"></strong><button class="btn" type="button" id="screen-close">Закрыть</button></div>
+    <iframe title="Сохранённая страница" sandbox="allow-same-origin"></iframe>
+  </dialog>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
