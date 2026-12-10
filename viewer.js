@@ -37,6 +37,7 @@ export function render(data, env) {
   let selectedUrl = '';
   let selectedVersion = 0;
   let lastUrl = '';
+  let mode = 'page';
 
   function isPage(url, versions) {
     const path = new URL(url).pathname;
@@ -58,10 +59,16 @@ export function render(data, env) {
     }
     if (query) {
       const rank = url => {
-        const path = new URL(url).pathname.toLowerCase().replace(/^\//, '');
-        return path === query ? 0 : url.toLowerCase().includes(query) ? 1 : 2;
+        const address = new URL(url);
+        const path = (address.pathname + address.search).toLowerCase();
+        const bare = path.replace(/^\//, '');
+        if (bare === query || path === query) return 0;
+        if (bare.startsWith(query) || path.startsWith(query)) return 1;
+        if (path.includes(query)) return 2;
+        if (address.hostname.includes(query)) return 3;
+        return 4;
       };
-      list.sort((a, b) => rank(a) - rank(b));
+      list.sort((a, b) => rank(a) - rank(b) || a.length - b.length);
     }
     return list;
   }
@@ -87,6 +94,8 @@ export function render(data, env) {
       el('span', 'count', row, String(versions.length));
       row.onclick = () => {
         const changedPage = selectedUrl !== url;
+        mode = 'page';
+        byId('log').setAttribute('aria-pressed', 'false');
         selectedUrl = url;
         if (changedPage) selectedVersion = 0;
         paintCurrent();
@@ -109,6 +118,7 @@ export function render(data, env) {
 
   function fillCatalog() {
     const items = rows();
+    byId('found').textContent = items.length + ' адресов';
     const previous = selectedUrl;
     if (!items.includes(selectedUrl)) selectedUrl = items.includes(lastUrl) ? lastUrl : (items[0] || '');
     catalogMarkup(items);
@@ -308,6 +318,77 @@ export function render(data, env) {
     column('Пропало', removed, linksOut);
   }
 
+  function changes() {
+    const out = [];
+    for (const [url, versions] of pages) {
+      for (let index = 0; index < versions.length; index++) {
+        const version = versions[index];
+        const older = versions[index + 1];
+        if (!older) {
+          out.push({url, when: version.when, index, added: 0, removed: 0, links: 0,
+                    status: version.status, before: version.status, first: true});
+          continue;
+        }
+        const added = (version.text || []).filter(line => !(older.text || []).includes(line)).length;
+        const removed = (older.text || []).filter(line => !(version.text || []).includes(line)).length;
+        const links = (version.refs || []).filter(link => !(older.refs || []).includes(link)).length +
+          (older.refs || []).filter(link => !(version.refs || []).includes(link)).length;
+        if (!added && !removed && !links && version.status === older.status && version.hash === older.hash) continue;
+        out.push({url, when: version.when, index, added, removed, links,
+                  status: version.status, before: older.status,
+                  file: !added && !removed && !links && version.status === older.status});
+      }
+    }
+    out.sort((a, b) => Date.parse(b.when) - Date.parse(a.when));
+    return out;
+  }
+
+  function showLog() {
+    history.replaceState(null, '', location.pathname);
+    const stage = byId('stage');
+    stage.replaceChildren();
+    const head = el('div', 'head', stage);
+    el('h2', null, head, 'Журнал изменений');
+    el('span', 'host', head, 'каждая правка, даже одна строка');
+    const save = el('button', 'share', head, 'скачать журнал');
+    save.type = 'button';
+    save.onclick = () => {
+      const rowsOut = changes().map(entry => ({url: entry.url, when: entry.when, added: entry.added,
+        removed: entry.removed, links: entry.links, status: entry.status}));
+      const anchorTag = document.createElement('a');
+      anchorTag.href = URL.createObjectURL(new Blob([JSON.stringify(rowsOut, null, 2)], {type: 'application/json'}));
+      anchorTag.download = 'ne-changes.json';
+      anchorTag.click();
+    };
+    const entries = changes();
+    if (!entries.length) { el('p', 'muted', stage, 'Изменений пока нет.'); return; }
+    const list = el('div', 'log', stage);
+    for (const entry of entries.slice(0, 250)) {
+      const parsed = new URL(entry.url);
+      const row = el('button', 'change', list);
+      row.type = 'button';
+      el('time', null, row, time(entry.when));
+      const where = el('span', 'where', row);
+      el('span', null, where, (parsed.pathname + parsed.search) || '/');
+      el('small', null, where, parsed.hostname);
+      const nums = el('span', 'nums', row);
+      if (entry.added) el('span', 'plus', nums, '+' + entry.added);
+      if (entry.removed) el('span', 'minus', nums, '−' + entry.removed);
+      if (entry.links) el('span', null, nums, '↔' + entry.links);
+      if (entry.file) el('span', 'status', nums, 'файл');
+      if (entry.first) el('span', 'status', nums, 'впервые');
+      if (entry.status !== entry.before) el('span', 'status', nums, entry.before + '→' + entry.status);
+      row.onclick = () => {
+        mode = 'page';
+        byId('log').setAttribute('aria-pressed', 'false');
+        selectedUrl = entry.url;
+        selectedVersion = entry.index;
+        show(entry.url, true);
+        window.scrollTo({top: 0, behavior: 'smooth'});
+      };
+    }
+  }
+
   function show(url, focusTape) {
     selectedUrl = url || '';
     for (const node of byId('index').children) {
@@ -375,7 +456,13 @@ export function render(data, env) {
     }
   }
 
-  byId('search').oninput = fillCatalog;
+  let typing;
+  byId('search').oninput = () => { clearTimeout(typing); typing = setTimeout(fillCatalog, 130); };
+  byId('log').onclick = () => {
+    mode = mode === 'log' ? 'page' : 'log';
+    byId('log').setAttribute('aria-pressed', String(mode === 'log'));
+    if (mode === 'log') showLog(); else show(selectedUrl);
+  };
   byId('changes').onchange = fillCatalog;
   for (const button of document.querySelectorAll('.segment button')) {
     button.onclick = () => {
