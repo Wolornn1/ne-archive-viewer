@@ -10,9 +10,9 @@ export function render(data, env) {
   const clock = new Intl.DateTimeFormat('ru-RU', {
     day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Krasnoyarsk'
   });
-  const full = new Intl.DateTimeFormat('ru-RU', {dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Krasnoyarsk'});
+  const long = new Intl.DateTimeFormat('ru-RU', {dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Krasnoyarsk'});
   const time = value => value ? clock.format(new Date(value)) : '—';
-  const when = value => value ? full.format(new Date(value)) : '—';
+  const when = value => value ? long.format(new Date(value)) : '—';
   const el = (tag, className, parent, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -33,9 +33,10 @@ export function render(data, env) {
   counter('версий', String(data.versions.length));
   counter('обход', time(summary.time));
 
-  const site = () => byId('search').dataset.site || '';
-  let selected = '';
+  let siteFilter = '';
+  let selectedUrl = '';
   let selectedVersion = 0;
+  let lastUrl = '';
 
   function isPage(url, versions) {
     const path = new URL(url).pathname;
@@ -45,7 +46,6 @@ export function render(data, env) {
 
   function rows() {
     const query = byId('search').value.toLowerCase().trim();
-    const siteFilter = site();
     const changed = byId('changes').checked;
     const list = [];
     for (const [url, versions] of pages) {
@@ -66,13 +66,11 @@ export function render(data, env) {
     return list;
   }
 
-  function fillCatalog() {
+  function catalogMarkup(items) {
     const list = byId('index');
     list.replaceChildren();
-    const items = rows();
     if (!items.length) {
       el('p', 'empty', list, 'Ничего не нашлось. Измени запрос или фильтр.');
-      show('');
       return;
     }
     for (const url of items) {
@@ -82,20 +80,57 @@ export function render(data, env) {
       row.type = 'button';
       row.dataset.url = url;
       row.setAttribute('role', 'listitem');
-      const dot = el('span', 'site ' + (parsed.hostname.includes('netwitch') ? 'tw' : 'yt'), row);
-      dot.setAttribute('aria-hidden', 'true');
+      el('span', 'site ' + (parsed.hostname.includes('netwitch') ? 'tw' : 'yt'), row).setAttribute('aria-hidden', 'true');
       const body = el('span', null, row);
       el('span', 'path', body, (parsed.pathname + parsed.search) || '/');
       el('span', 'meta', body, parsed.hostname + ' · ' + time(versions[0].when));
       el('span', 'count', row, String(versions.length));
-      row.onclick = () => { selected = url; selectedVersion = 0; show(url); };
+      row.onclick = () => {
+        const changedPage = selectedUrl !== url;
+        selectedUrl = url;
+        if (changedPage) selectedVersion = 0;
+        paintCurrent();
+        show(url, true);
+        if (window.innerWidth <= 900) {
+          byId('stage').scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+      };
     }
-    if (!items.includes(selected)) { selected = items[0]; selectedVersion = 0; }
-    for (const node of list.children) node.setAttribute('aria-current', String(node.dataset.url === selected));
-    show(selected);
   }
 
-  function tape(parent, versions, url) {
+  function paintCurrent() {
+    for (const node of byId('index').children) {
+      const active = node.dataset.url === selectedUrl;
+      node.setAttribute('aria-current', String(active));
+      if (active) node.setAttribute('tabindex', '0');
+      else node.removeAttribute('tabindex');
+    }
+  }
+
+  function fillCatalog() {
+    const items = rows();
+    const previous = selectedUrl;
+    if (!items.includes(selectedUrl)) selectedUrl = items.includes(lastUrl) ? lastUrl : (items[0] || '');
+    catalogMarkup(items);
+    paintCurrent();
+    if (selectedUrl !== previous || !byId('stage').children.length) {
+      if (selectedUrl !== previous) selectedVersion = 0;
+      show(selectedUrl);
+    }
+  }
+
+  function syncAddress(versions) {
+    const params = new URLSearchParams();
+    if (selectedUrl) {
+      params.set('page', selectedUrl);
+      const version = versions[selectedVersion];
+      if (version) params.set('moment', version.when);
+    }
+    const query = params.toString();
+    history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
+  }
+
+  function tape(parent, versions) {
     const wrap = el('div', 'tape-wrap', parent);
     const line = el('div', 'tape', wrap);
     line.setAttribute('role', 'group');
@@ -104,36 +139,37 @@ export function render(data, env) {
       const version = versions[index];
       const tick = el('button', 'tick', line);
       tick.type = 'button';
+      tick.dataset.index = String(index);
       tick.setAttribute('aria-pressed', String(index === selectedVersion));
       tick.setAttribute('aria-label', when(version.when) + ', HTTP ' + version.status);
       el('span', null, tick);
       el('span', 'when', tick, time(version.when));
-      tick.onclick = () => { selectedVersion = index; show(url); };
+      tick.onclick = () => {
+        if (selectedVersion === index) return;
+        selectedVersion = index;
+        show(selectedUrl, true);
+      };
     }
     const legend = el('div', 'tape-legend', wrap);
     const current = versions[selectedVersion];
     legend.append(document.createTextNode('момент: '));
     el('b', null, legend, when(current.when));
     legend.append(document.createTextNode(' · версий: ' + versions.length));
-    if (versions.length > 1) {
-      legend.append(document.createTextNode(' · ← → листают ленту'));
-    }
+    if (versions.length > 1) legend.append(document.createTextNode(' · ← → листают'));
     line.addEventListener('keydown', event => {
       if (event.key === 'ArrowLeft' && selectedVersion < versions.length - 1) {
-        selectedVersion++; show(url); event.preventDefault();
+        selectedVersion++; show(selectedUrl, true); event.preventDefault();
       } else if (event.key === 'ArrowRight' && selectedVersion > 0) {
-        selectedVersion--; show(url); event.preventDefault();
+        selectedVersion--; show(selectedUrl, true); event.preventDefault();
       }
     });
-    line.querySelector('.tick[aria-pressed="true"]')?.setAttribute('tabindex', '0');
-    line.dataset.versions = String(versions.length);
     return line;
   }
 
-  async function mount(frame, version) {
-    const screen = frame.querySelector('.screen');
-    const iframe = frame.querySelector('iframe');
-    const veil = frame.querySelector('.veil');
+  async function mount(card, version) {
+    const screen = card.querySelector('.screen');
+    const iframe = card.querySelector('iframe');
+    const veil = card.querySelector('.veil');
     const ready = () => screen.classList.add('done');
     iframe.onload = () => { if (iframe.src) ready(); };
     veil.replaceChildren();
@@ -177,6 +213,7 @@ export function render(data, env) {
     screen.append(iframe);
     el('div', 'veil', screen);
     mount(card, version);
+
     const foot = el('div', 'frame-foot', card);
     const zoom = el('button', null, foot, 'во весь экран');
     zoom.type = 'button';
@@ -227,8 +264,7 @@ export function render(data, env) {
     const list = el('ul', 'rows', panel);
     for (let index = tracked.length - 1; index > 0; index--) {
       const entry = tracked[index];
-      const previous = tracked[index - 1].followers.value;
-      const delta = entry.followers.value - previous;
+      const delta = entry.followers.value - tracked[index - 1].followers.value;
       const row = el('li', null, list);
       el('time', null, row, time(entry.when));
       el('span', 'val', row, entry.followers.text);
@@ -256,9 +292,10 @@ export function render(data, env) {
       el('h4', null, box, title + (total ? ' · ' + total : ''));
       if (!total) { el('p', 'muted', box, 'Нет.'); return; }
       const list = el('ul', null, box);
-      for (const item of text.slice(0, 24)) el('li', classNameFor(title), list, item);
+      const plus = title.startsWith('Добав');
+      for (const item of text.slice(0, 24)) el('li', plus ? 'plus' : 'minus', list, item);
       for (const item of links.slice(0, 12)) {
-        const row = el('li', classNameFor(title), list);
+        const row = el('li', plus ? 'plus' : 'minus', list);
         const link = document.createElement('a');
         link.href = item;
         link.target = '_blank';
@@ -267,37 +304,49 @@ export function render(data, env) {
         row.append(link);
       }
     };
-    function classNameFor(title) {
-      return title.startsWith('Добав') || title.startsWith('Новые') ? 'plus' : 'minus';
-    }
     column('Добавилось', added, linksIn);
     column('Пропало', removed, linksOut);
   }
 
-  function show(url) {
-    selected = url || '';
-    for (const node of byId('index').children) node.setAttribute('aria-current', String(node.dataset.url === selected));
+  function show(url, focusTape) {
+    selectedUrl = url || '';
+    for (const node of byId('index').children) {
+      node.setAttribute('aria-current', String(node.dataset.url === selectedUrl));
+    }
     const stage = byId('stage');
     stage.replaceChildren();
     if (!url) {
+      syncAddress([]);
       const panel = el('section', 'panel', stage);
       el('h3', null, panel, 'Пусто');
       el('p', 'muted', panel, 'Выбери страницу в каталоге слева.');
       return;
     }
     const versions = pages.get(url);
+    lastUrl = url;
     if (selectedVersion >= versions.length) selectedVersion = 0;
     const parsed = new URL(url);
+    syncAddress(versions);
 
     const head = el('div', 'head', stage);
     el('h2', null, head, parsed.pathname + parsed.search);
     el('span', 'host', head, parsed.hostname);
+    const share = el('button', 'share', head, 'ссылка на момент');
+    share.type = 'button';
+    share.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        toast('Ссылка скопирована. Она открывает этот момент.');
+      } catch {
+        toast('Не удалось скопировать ссылку.');
+      }
+    };
     const open = el('a', 'open', head, 'открыть на сайте');
     open.href = url;
     open.target = '_blank';
     open.rel = 'noopener noreferrer';
 
-    tape(stage, versions, url);
+    const line = tape(stage, versions);
 
     const current = versions[selectedVersion];
     const older = versions[selectedVersion + 1];
@@ -308,6 +357,22 @@ export function render(data, env) {
     const ledger = el('div', 'ledger', stage);
     followers(ledger, versions);
     diff(ledger, older, current);
+
+    const activeTick = line.querySelector('.tick[aria-pressed="true"]');
+    activeTick?.scrollIntoView({block: 'nearest', inline: 'center'});
+    if (focusTape) activeTick?.focus({preventScroll: true});
+  }
+
+  function restore() {
+    const params = new URLSearchParams(location.search);
+    const wanted = params.get('page');
+    if (wanted && pages.has(wanted)) selectedUrl = wanted;
+    const moment = params.get('moment');
+    if (moment && selectedUrl) {
+      const versions = pages.get(selectedUrl);
+      const index = versions.findIndex(version => version.when === moment);
+      if (index >= 0) selectedVersion = index;
+    }
   }
 
   byId('search').oninput = fillCatalog;
@@ -317,7 +382,7 @@ export function render(data, env) {
       for (const other of document.querySelectorAll('.segment button')) {
         other.setAttribute('aria-pressed', String(other === button));
       }
-      byId('search').dataset.site = button.dataset.site;
+      siteFilter = button.dataset.site;
       fillCatalog();
     };
   }
@@ -330,5 +395,6 @@ export function render(data, env) {
     byId('screen').querySelector('iframe').src = '';
   });
 
+  restore();
   fillCatalog();
 }

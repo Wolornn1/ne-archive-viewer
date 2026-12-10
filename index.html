@@ -95,6 +95,9 @@ button{font:inherit}
 .head h2{font:500 clamp(1.7rem,3.2vw,2.5rem)/1.15 var(--display);margin:0;overflow-wrap:anywhere;letter-spacing:-.01em}
 .head .host{color:var(--muted);font-size:13.5px;font-style:italic;font-family:var(--display)}
 .head .open{margin-left:auto;font-size:13px}
+.head .share{margin-left:auto;background:none;border:0;padding:0;color:var(--muted);font:400 12.5px/1.4 var(--text);cursor:pointer;border-bottom:1px solid var(--line)}
+.head .share:hover{color:var(--ink);border-color:var(--ink)}
+.head .share + .open{margin-left:14px}
 
 /* time tape */
 .tape-wrap{display:grid;gap:8px}

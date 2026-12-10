@@ -62,16 +62,28 @@ function decrypted(name) {
   return blobs.get(name);
 }
 
+const rendered = new Map();
+
 async function pageUrl(name) {
-  const bytes = await decrypted(name);
-  return URL.createObjectURL(new Blob([bytes], {type: 'text/html'}));
+  const key = 'page:' + name;
+  if (!rendered.has(key)) {
+    rendered.set(key, decrypted(name)
+      .then(bytes => URL.createObjectURL(new Blob([bytes], {type: 'text/html'})))
+      .catch(error => { rendered.delete(key); throw error; }));
+  }
+  return rendered.get(key);
 }
 
 async function copyUrl(name) {
-  const bytes = await decrypted(name);
-  const html = await new Response(
-    new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  return URL.createObjectURL(new Blob([html], {type: 'text/html'}));
+  const key = 'copy:' + name;
+  if (!rendered.has(key)) {
+    rendered.set(key, decrypted(name).then(async bytes => {
+      const html = await new Response(
+        new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+      return URL.createObjectURL(new Blob([html], {type: 'text/html'}));
+    }).catch(error => { rendered.delete(key); throw error; }));
+  }
+  return rendered.get(key);
 }
 
 async function rawPage(version) {
