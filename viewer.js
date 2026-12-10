@@ -48,7 +48,7 @@ export function render(data, env) {
   let selectedVersion = 0;
   let lastUrl = '';
   let mode = 'page';
-  let logPagesOnly = false;
+  let logPagesOnly = true;
 
   function isPage(url, versions) {
     const path = new URL(url).pathname;
@@ -130,7 +130,7 @@ export function render(data, env) {
 
   function fillCatalog() {
     const items = rows();
-    byId('found').textContent = items.length + ' адресов';
+    byId('found').textContent = items.length + ' стр. из ' + pages.size + ' адресов';
     const previous = selectedUrl;
     if (!items.includes(selectedUrl)) selectedUrl = items.includes(lastUrl) ? lastUrl : (items[0] || '');
     catalogMarkup(items);
@@ -276,7 +276,7 @@ export function render(data, env) {
         } catch (error) { toast(String(error.message || error)); }
       };
     }
-    const live = el('a', null, foot, 'на сайте');
+    const live = el('a', null, foot, 'на сайте сейчас');
     live.href = version.url;
     live.target = '_blank';
     live.rel = 'noopener noreferrer';
@@ -441,7 +441,7 @@ export function render(data, env) {
       syncAddress([]);
       const panel = el('section', 'panel', stage);
       el('h3', null, panel, 'Пусто');
-      el('p', 'muted', panel, 'Выбери страницу в каталоге слева.');
+      el('p', 'muted', panel, 'Выбери страницу в каталоге.');
       return;
     }
     const versions = pages.get(url);
