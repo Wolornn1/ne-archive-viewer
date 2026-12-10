@@ -174,6 +174,28 @@ export function render(data, env) {
     }
     const legend = el('div', 'tape-legend', wrap);
     const current = versions[selectedVersion];
+    const tools = el('div', 'tape-tools', wrap);
+    const older = el('button', 'btn', tools, '‹ старше');
+    older.type = 'button';
+    older.disabled = selectedVersion >= versions.length - 1;
+    older.onclick = () => { if (selectedVersion < versions.length - 1) { selectedVersion++; show(selectedUrl, true); } };
+    const newer = el('button', 'btn', tools, 'новее ›');
+    newer.type = 'button';
+    newer.disabled = selectedVersion <= 0;
+    newer.onclick = () => { if (selectedVersion > 0) { selectedVersion--; show(selectedUrl, true); } };
+    const jump = document.createElement('input');
+    jump.type = 'date';
+    jump.className = 'jump';
+    jump.setAttribute('aria-label', 'Перейти к дате');
+    jump.value = current.when.slice(0, 10);
+    jump.onchange = () => {
+      const value = jump.value;
+      if (!value) return;
+      const index = versions.findIndex(version => version.when.slice(0, 10) <= value);
+      selectedVersion = index >= 0 ? index : versions.length - 1;
+      show(selectedUrl, true);
+    };
+    tools.append(jump);
     const details = el('details', 'versions', wrap);
     el('summary', null, details, 'Список версий · ' + versions.length);
     const list = el('div', 'vlist', details);
@@ -217,16 +239,12 @@ export function render(data, env) {
         toast(String(error.message || error));
       }
     } else if (version.files.page) {
-      el('b', null, veil, 'Копия ещё не снята');
-      el('span', null, veil, 'Доступен текстовый снимок этой версии.');
-      const open = el('button', 'btn', veil, 'Показать текстовый снимок');
-      open.type = 'button';
-      open.onclick = async () => {
-        try {
-          iframe.src = await pageUrl(version.files.page);
-          setTimeout(ready, 900);
-        } catch (error) { toast(String(error.message || error)); }
-      };
+      el('b', null, veil, 'Полной копии нет');
+      el('span', null, veil, 'Открываю текстовый снимок этой версии.');
+      try {
+        iframe.src = await pageUrl(version.files.page);
+        setTimeout(ready, 900);
+      } catch (error) { toast(String(error.message || error)); }
     } else {
       el('b', null, veil, 'Нет сохранённой копии');
     }
@@ -236,7 +254,7 @@ export function render(data, env) {
     const card = el('article', 'frame', parent);
     const bar = el('div', 'frame-bar', card);
     el('span', 'site ' + (version.url.includes('netwitch') ? 'tw' : 'yt'), bar).setAttribute('aria-hidden', 'true');
-    el('span', 'tag', bar, label);
+    el('span', 'tag', bar, label + (version.files.copy ? '' : ' · текст'));
     el('time', null, bar, time(version.when));
     const screen = el('div', 'screen', card);
     const iframe = document.createElement('iframe');
