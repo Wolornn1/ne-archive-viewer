@@ -107,6 +107,10 @@ button{font:inherit}
 .head .share{margin-left:auto;background:none;border:0;padding:0;color:var(--muted);font:400 12.5px/1.4 var(--text);cursor:pointer;border-bottom:1px solid var(--line)}
 .head .share:hover{color:var(--ink);border-color:var(--ink)}
 .head .share + .open{margin-left:14px}
+.head .facts{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.head .facts b{color:var(--ink);font-weight:600}
+.totop{position:fixed;right:18px;bottom:18px;z-index:30;display:none;box-shadow:0 8px 24px rgba(21,24,28,.18)}
+.totop.show{display:block}
 
 /* time tape */
 .tape-wrap{display:grid;gap:8px}
@@ -232,6 +236,8 @@ dialog#screen iframe{width:100%;height:calc(100% - 50px);border:0;background:#ff
 
     <main class="stage" id="stage" aria-live="polite"></main>
   </div>
+
+  <button class="btn totop" type="button" id="totop">наверх</button>
 
   <dialog id="screen">
     <div class="dbar"><strong id="screen-title"></strong><button class="btn" type="button" id="screen-close">Закрыть</button></div>

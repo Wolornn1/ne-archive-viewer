@@ -7,6 +7,16 @@ export function render(data, env) {
   }
   for (const list of pages.values()) list.sort((a, b) => Date.parse(b.when) - Date.parse(a.when));
 
+  const changeCount = new Map();
+  for (const [url, versions] of pages) {
+    let count = 0;
+    for (let index = 0; index < versions.length - 1; index++) {
+      if (versions[index].hash !== versions[index + 1].hash ||
+          versions[index].status !== versions[index + 1].status) count++;
+    }
+    changeCount.set(url, count);
+  }
+
   const clock = new Intl.DateTimeFormat('ru-RU', {
     day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Krasnoyarsk'
   });
@@ -90,7 +100,8 @@ export function render(data, env) {
       el('span', 'site ' + (parsed.hostname.includes('netwitch') ? 'tw' : 'yt'), row).setAttribute('aria-hidden', 'true');
       const body = el('span', null, row);
       el('span', 'path', body, (parsed.pathname + parsed.search) || '/');
-      el('span', 'meta', body, parsed.hostname + ' · ' + time(versions[0].when));
+      el('span', 'meta', body, parsed.hostname + ' · ' + time(versions[0].when) +
+        (changeCount.get(url) ? ' · изм. ' + changeCount.get(url) : ''));
       el('span', 'count', row, String(versions.length));
       row.onclick = () => {
         const changedPage = selectedUrl !== url;
@@ -347,9 +358,11 @@ export function render(data, env) {
     history.replaceState(null, '', location.pathname);
     const stage = byId('stage');
     stage.replaceChildren();
+    let entries = changes();
+    if (siteFilter) entries = entries.filter(entry => new URL(entry.url).hostname.endsWith(siteFilter));
     const head = el('div', 'head', stage);
     el('h2', null, head, 'Журнал изменений');
-    el('span', 'host', head, 'каждая правка, даже одна строка');
+    el('span', 'host', head, entries.length + ' записей · каждая правка, даже одна строка');
     const save = el('button', 'share', head, 'скачать журнал');
     save.type = 'button';
     save.onclick = () => {
@@ -360,7 +373,6 @@ export function render(data, env) {
       anchorTag.download = 'ne-changes.json';
       anchorTag.click();
     };
-    const entries = changes();
     if (!entries.length) { el('p', 'muted', stage, 'Изменений пока нет.'); return; }
     const list = el('div', 'log', stage);
     for (const entry of entries.slice(0, 250)) {
@@ -412,6 +424,12 @@ export function render(data, env) {
     const head = el('div', 'head', stage);
     el('h2', null, head, parsed.pathname + parsed.search);
     el('span', 'host', head, parsed.hostname);
+    const facts = el('span', 'facts', head);
+    const fact = (label, value) => { const node = el('span', null, facts); node.append(label + ' '); el('b', null, node, value); };
+    fact('версий', String(versions.length));
+    fact('изменений', String(changeCount.get(url) || 0));
+    fact('HTTP', String(versions[selectedVersion].status));
+    if (versions[selectedVersion].media) fact('тип', versions[selectedVersion].media.replace('text/', ''));
     const share = el('button', 'share', head, 'ссылка на момент');
     share.type = 'button';
     share.onclick = async () => {
@@ -473,6 +491,12 @@ export function render(data, env) {
       fillCatalog();
     };
   }
+  const totop = byId('totop');
+  if (totop) {
+    window.addEventListener('scroll', () => totop.classList.toggle('show', window.scrollY > 500), {passive: true});
+    totop.onclick = () => window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
   byId('screen-close').onclick = () => {
     const dialog = byId('screen');
     dialog.querySelector('iframe').src = '';
