@@ -22,6 +22,11 @@ function forget(name) {
   try { localStorage.removeItem(name); sessionStorage.removeItem(name); } catch {}
 }
 
+function human(error) {
+  if (error && error.name === 'OperationError') return 'Ключ не подошёл. Проверь личную ссылку.';
+  return (error && error.message) || String(error);
+}
+
 function toast(message) {
   const node = document.createElement('div');
   node.textContent = message;
@@ -193,12 +198,12 @@ byId('unlock').onsubmit = event => {
   event.preventDefault();
   const message = byId('message');
   message.textContent = 'Открываю архив…';
-  load(byId('key').value).catch(error => { message.textContent = error.message || String(error); });
+  load(byId('key').value).catch(error => { message.textContent = human(error); });
 };
 
 const fromLink = new URLSearchParams(location.hash.slice(1)).get('key');
 if (fromLink) history.replaceState(null, '', location.pathname + location.search);
 const remembered = fromLink || stored(keyStorage);
 if (remembered) {
-  load(remembered).catch(error => { byId('message').textContent = error.message || String(error); });
+  load(remembered).catch(error => { byId('message').textContent = human(error); });
 }
