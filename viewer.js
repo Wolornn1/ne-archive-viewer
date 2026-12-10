@@ -1,5 +1,11 @@
 
 export function render(data, byId, encryptedFile, attempt) {
+async function pageCopy(name){
+  const source=await encryptedFile(name,'application/gzip');
+  const raw=await fetch(source).then(response=>response.arrayBuffer());
+  const text=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return URL.createObjectURL(new Blob([text],{type:'text/html'}));
+}
 const pages = new Map();
 for (const version of data.versions) {
   if (!pages.has(version.url)) pages.set(version.url, []);
@@ -44,6 +50,7 @@ function versionPanel(parent, label, versions, index, refresh) {
   control.onchange=()=>refresh(Number(control.value));
   const version=versions[index];
   const shot=version.files.shot;
+  const copy=version.files.copy;
   const img=make('img',undefined,box);
   if(shot){
     img.alt='Снимок страницы';img.className='shot';
@@ -52,8 +59,29 @@ function versionPanel(parent, label, versions, index, refresh) {
     img.alt='Текстовый снимок страницы';
     encryptedFile(version.files.preview,'image/svg+xml').then(url=>{img.src=url;}).catch(()=>{img.alt='Снимок недоступен';});
   }
+  if(version.followers&&version.followers.text){
+    make('p','Подписчики: '+version.followers.text,box).className='muted';
+  }
   const actions=make('div',undefined,box);actions.className='tools';
-  const open=make('button',shot?'Открыть снимок страницы':'Открыть снимок',actions);
+  if(copy){
+    const openPage=make('button','Открыть страницу',actions);
+    openPage.onclick=()=>attempt(async()=>{
+      const dialog=byId('snapshot');
+      const frame=dialog.querySelector('iframe');
+      const picture=dialog.querySelector('img');
+      frame.src=await pageCopy(copy);
+      frame.hidden=false;picture.hidden=true;picture.removeAttribute('src');
+      if(!dialog.open) dialog.showModal();
+    });
+    const savePage=make('button','Скачать страницу',actions);
+    savePage.onclick=()=>attempt(async()=>{
+      const anchor=document.createElement('a');
+      anchor.download='page.html';
+      anchor.href=await pageCopy(copy);
+      anchor.click();
+    });
+  }
+  const open=make('button',copy?'Открыть снимок':(shot?'Открыть снимок страницы':'Текстовый снимок'),actions);
   open.onclick=()=>attempt(async()=> {
     const dialog=byId('snapshot');
     const picture=dialog.querySelector('img');
@@ -114,6 +142,20 @@ function show(url, before, after=0) {
   const pair=make('div',undefined,target);pair.className='pair';
   if(versions.length>1) versionPanel(pair,'Было',versions,before,i=>show(url,i,after));
   versionPanel(pair,versions.length>1?'Стало':'Исходный снимок',versions,after,i=>show(url,before,i));
+  const tracked=versions.filter(version=>version.followers&&version.followers.value)
+    .slice().sort((a,b)=>Date.parse(a.when)-Date.parse(b.when));
+  if(tracked.length){
+    make('h3','Подписчики и фолловеры',target);
+    const list=make('ul',undefined,target);
+    let previous=null;
+    for(const entry of tracked){
+      const delta=previous===null?null:entry.followers.value-previous;
+      const label=delta===null?'':delta===0?' (без изменений)':' ('+(delta>0?'+':'')+delta+')';
+      const row=make('li',time(entry.when)+' — '+entry.followers.text+label,list);
+      if(delta>0) row.className='plus'; else if(delta<0) row.className='minus';
+      previous=entry.followers.value;
+    }
+  }
   if(versions.length<2){make('p','Сравнение появится, когда бот сохранит следующую версию.',target);return;}
   const a=versions[before], b=versions[after];
   if(a.status!==b.status)make('p',`HTTP ${a.status} → ${b.status}`,target);
